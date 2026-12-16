@@ -8,6 +8,6 @@
  * ATENÇÃO ao atualizar o site no GitHub: não substitua este arquivo, senão o endereço se perde.
  */
 window.APP_CONFIG = {
-  apiUrl: '',
+  apiUrl: 'https://script.google.com/macros/s/AKfycbyi6BFE4P_JEZpe7c_KnqhSiz1lSt1TyQ2KfrJqndOMkOXbPV-KyDgx0_D81_--aKNYhQ/exec',
   tempoLimiteMs: 30000
 };
