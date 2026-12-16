@@ -28,6 +28,7 @@
         <a href="#sobre">Sobre</a>
         <a href="#areas">Áreas</a>
         <a href="#conteudos">Conteúdos</a>
+        <a href="#noticias" id="menu-noticias" hidden>Notícias</a>
         <a href="#atendimento">Primeiro atendimento</a>
         <a href="#contato">Contato</a>
         <a class="btn btn-escuro btn-pequeno" href="cliente.html">Área do cliente</a>
@@ -98,6 +99,21 @@
         <div class="cabecalho-secao"><span class="sobretitulo">Informação</span><h2>Conteúdos</h2><p id="aviso-informativo"></p></div>
         <div class="grade-cards" id="lista-artigos"></div>
         <div class="faq" id="lista-faq" style="margin-top:2.5rem;max-width:820px"></div>
+      </div>
+    </section>
+
+    <section class="secao" id="noticias" hidden aria-labelledby="noticias-titulo">
+      <div class="conteiner">
+        <div class="cabecalho-secao">
+          <span class="sobretitulo">Fontes oficiais</span><h2 id="noticias-titulo">Notícias e informativos dos tribunais</h2>
+          <p>Notícias e informativos de jurisprudência publicados pelos próprios tribunais e órgãos oficiais. Toque em um deles para ler no site de origem.</p>
+        </div>
+        <div class="carrossel" id="carrossel-noticias" role="region" aria-roledescription="carrossel" aria-label="Notícias e informativos">
+          <button class="carrossel-seta anterior" type="button" id="noticias-anterior" aria-label="Notícia anterior"></button>
+          <div class="carrossel-trilho" id="lista-noticias" tabindex="0"></div>
+          <button class="carrossel-seta proxima" type="button" id="noticias-proxima" aria-label="Próxima notícia"></button>
+        </div>
+        <p class="carrossel-aviso">Conteúdo de terceiros, só para informação. O site mostra o título e leva à página oficial; o texto e os direitos são de cada órgão. Não é opinião nem orientação do escritório.</p>
       </div>
     </section>
 
