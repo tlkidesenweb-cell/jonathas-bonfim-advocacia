@@ -50,6 +50,7 @@
     montarRodape();
     Wizard.iniciar();
     UI.registrarApp();
+    montarNoticias(); // por último e sem esperar: as notícias vêm de fora e não podem atrasar o resto da página
   }
 
   function montarTextos() {
@@ -132,6 +133,66 @@
       if (!link || !img) return null;
       return h('a', { href: link, target: '_blank', rel: 'noopener', title: (p.legenda || '').slice(0, 120) }, h('img', { src: img, alt: (p.legenda || 'Publicação no Instagram').slice(0, 120), loading: 'lazy' }));
     }));
+  }
+
+  // ---------------------------------------------------------------- notícias e informativos (carrossel)
+  const INTERVALO_CARROSSEL = 3000;
+
+  /** Busca as notícias no servidor e monta o carrossel. Se não houver notícias, a seção continua escondida. */
+  async function montarNoticias() {
+    let itens = [];
+    try { itens = ((await Api.get('noticias')) || {}).itens || []; } catch (e) { return; }
+    const cartoes = itens.map((n) => {
+      const link = linkSeguro(n.link);
+      if (!link || !n.titulo) return null;
+      return h('a', { class: 'noticia', href: link, target: '_blank', rel: 'noopener noreferrer', 'aria-label': n.titulo + ' (' + n.fonte + ', abre o site de origem em nova aba)' },
+        h('span', { class: 'noticia-topo' }, h('span', { class: 'etiqueta' }, n.tipo || 'Notícia'), h('span', null, [n.fonte, dataBR(n.data)].filter(Boolean).join(' · '))),
+        h('strong', null, n.titulo),
+        h('span', { class: 'noticia-ler' }, 'Ler no site oficial', icone('seta')));
+    }).filter(Boolean);
+    if (!cartoes.length) return;
+    trocar($('#lista-noticias'), cartoes);
+    $('#noticias').hidden = false;
+    $('#menu-noticias').hidden = false;
+    iniciarCarrossel($('#carrossel-noticias'));
+  }
+
+  /**
+   * Carrossel com rolagem nativa (scroll-snap): funciona com o dedo, o mouse e o teclado.
+   * Avança um cartão a cada 3 segundos e volta ao início no fim. Para quando a pessoa passa o mouse,
+   * toca, foca um cartão ou quando a aba fica oculta. Sem avanço automático para quem pede menos movimento.
+   */
+  function iniciarCarrossel(raiz) {
+    const trilho = raiz.querySelector('.carrossel-trilho');
+    const anterior = raiz.querySelector('.anterior'), proxima = raiz.querySelector('.proxima');
+    anterior.appendChild(icone('seta', 'ico-voltar')); proxima.appendChild(icone('seta'));
+    const passo = () => { const c = trilho.firstElementChild; return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(trilho).columnGap || 0) : trilho.clientWidth; };
+    const noFim = () => trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
+    const mover = (sentido) => {
+      if (sentido > 0 && noFim()) trilho.scrollTo({ left: 0, behavior: 'smooth' });
+      else if (sentido < 0 && trilho.scrollLeft <= 4) trilho.scrollTo({ left: trilho.scrollWidth, behavior: 'smooth' });
+      else trilho.scrollBy({ left: sentido * passo(), behavior: 'smooth' });
+    };
+    anterior.addEventListener('click', () => mover(-1));
+    proxima.addEventListener('click', () => mover(1));
+    trilho.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); }
+    });
+
+    const menosMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (menosMovimento) return;
+    let pausado = false, retomar = null;
+    const pausar = () => { pausado = true; clearTimeout(retomar); };
+    const soltar = (espera) => { clearTimeout(retomar); retomar = setTimeout(() => { pausado = false; }, espera || 0); };
+    raiz.addEventListener('mouseenter', pausar);
+    raiz.addEventListener('mouseleave', () => soltar(0));
+    raiz.addEventListener('focusin', pausar);
+    raiz.addEventListener('focusout', () => soltar(0));
+    raiz.addEventListener('touchstart', pausar, { passive: true });
+    raiz.addEventListener('touchend', () => soltar(6000), { passive: true }); // no celular, dá tempo de ler antes de voltar a passar
+    raiz.dataset.carrossel = 'ativo';
+    setInterval(() => { if (!pausado && !document.hidden && trilho.scrollWidth > trilho.clientWidth) mover(1); }, INTERVALO_CARROSSEL);
   }
 
   function montarContato() {
