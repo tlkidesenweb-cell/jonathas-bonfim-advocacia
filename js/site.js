@@ -115,9 +115,27 @@
   function montarConteudos() {
     const artigos = dados.conteudos.filter((c) => c.tipo !== 'faq');
     const faqs = dados.conteudos.filter((c) => c.tipo === 'faq');
-    trocar($('#lista-artigos'), artigos.map((c) => h('button', { type: 'button', class: 'card card-area artigo-card', onclick: () => abrirArtigo(c) },
-      h('span', { class: 'data' }, c.publicadoEm ? dataBR(c.publicadoEm) : 'Artigo'), h('h3', null, c.titulo), h('p', null, c.resumo))));
+    trocar($('#lista-artigos'), artigos.map(cartaoConteudo));
     trocar($('#lista-faq'), faqs.length ? [h('h3', null, 'Perguntas frequentes'), faqs.map((c) => h('details', null, h('summary', null, c.titulo), h('div', { style: { marginTop: '.6rem' } }, paragrafos(c.corpo))))] : []);
+  }
+
+  /** Perfil do escritório no Instagram, a partir do @ cadastrado em Dados do escritório. */
+  function perfilInstagram() {
+    const perfil = String(dados.escritorio.instagram || '').trim().replace(/^@/, '');
+    return perfil ? 'https://www.instagram.com/' + encodeURIComponent(perfil) + '/' : '';
+  }
+
+  /**
+   * Cartão de um artigo. Leva ao post do Instagram sobre o assunto; sem post cadastrado, ao perfil do escritório.
+   * Sem Instagram nenhum, abre o texto do artigo numa janela, como antes.
+   */
+  function cartaoConteudo(c) {
+    const destino = (/^https:\/\/www\.instagram\.com\//.test(c.instagramUrl || '') && c.instagramUrl) || perfilInstagram();
+    const miolo = [h('span', { class: 'data' }, c.publicadoEm ? dataBR(c.publicadoEm) : 'Artigo'), h('h3', null, c.titulo), h('p', null, c.resumo)];
+    if (!destino) return h('button', { type: 'button', class: 'card card-area artigo-card', onclick: () => abrirArtigo(c) }, ...miolo);
+    return h('a', { class: 'card card-area artigo-card', href: destino, target: '_blank', rel: 'noopener noreferrer',
+      'aria-label': c.titulo + (c.instagramUrl ? ' (abre o post no Instagram)' : ' (abre o Instagram do escritório)') },
+      ...miolo, h('span', { class: 'artigo-insta' }, icone('instagram'), c.instagramUrl ? 'Ver no Instagram' : 'Ver mais no Instagram'));
   }
 
   function abrirArtigo(c) {
