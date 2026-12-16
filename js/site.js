@@ -159,40 +159,72 @@
 
   /**
    * Carrossel com rolagem nativa (scroll-snap): funciona com o dedo, o mouse e o teclado.
-   * Avança um cartão a cada 3 segundos e volta ao início no fim. Para quando a pessoa passa o mouse,
-   * toca, foca um cartão ou quando a aba fica oculta. Sem avanço automático para quem pede menos movimento.
+   * Avança um cartão a cada 3 segundos e volta ao início no fim, também para quem pede menos movimento
+   * no sistema (aí sem a animação de deslizar). Para enquanto o mouse está em cima, enquanto a pessoa
+   * navega pelo teclado dentro dele e por alguns segundos depois de um toque ou de um clique nas setas.
    */
   function iniciarCarrossel(raiz) {
     const trilho = raiz.querySelector('.carrossel-trilho');
     const anterior = raiz.querySelector('.anterior'), proxima = raiz.querySelector('.proxima');
     anterior.appendChild(icone('seta', 'ico-voltar')); proxima.appendChild(icone('seta'));
-    const passo = () => { const c = trilho.firstElementChild; return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(trilho).columnGap || 0) : trilho.clientWidth; };
-    const noFim = () => trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
-    const mover = (sentido) => {
-      if (sentido > 0 && noFim()) trilho.scrollTo({ left: 0, behavior: 'smooth' });
-      else if (sentido < 0 && trilho.scrollLeft <= 4) trilho.scrollTo({ left: trilho.scrollWidth, behavior: 'smooth' });
-      else trilho.scrollBy({ left: sentido * passo(), behavior: 'smooth' });
-    };
-    anterior.addEventListener('click', () => mover(-1));
-    proxima.addEventListener('click', () => mover(1));
-    trilho.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); }
-    });
+    const cartoes = () => Array.from(trilho.children);
+    const menosMovimento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const ESPERA_DEPOIS_DE_MEXER = 6000;
 
-    const menosMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (menosMovimento) return;
-    let pausado = false, retomar = null;
-    const pausar = () => { pausado = true; clearTimeout(retomar); };
-    const soltar = (espera) => { clearTimeout(retomar); retomar = setTimeout(() => { pausado = false; }, espera || 0); };
-    raiz.addEventListener('mouseenter', pausar);
-    raiz.addEventListener('mouseleave', () => soltar(0));
-    raiz.addEventListener('focusin', pausar);
-    raiz.addEventListener('focusout', () => soltar(0));
-    raiz.addEventListener('touchstart', pausar, { passive: true });
-    raiz.addEventListener('touchend', () => soltar(6000), { passive: true }); // no celular, dá tempo de ler antes de voltar a passar
+    // Posição de cada cartão dentro do trilho; o destino é sempre o início exato de um cartão (ponto de encaixe).
+    const inicio = (c) => c.offsetLeft - trilho.firstElementChild.offsetLeft;
+    const atual = () => {
+      const lista = cartoes(), x = trilho.scrollLeft;
+      let melhor = 0;
+      lista.forEach((c, n) => { if (Math.abs(inicio(c) - x) < Math.abs(inicio(lista[melhor]) - x)) melhor = n; });
+      return melhor;
+    };
+    const noFim = () => trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
+    const ir = (n) => {
+      const lista = cartoes();
+      if (!lista.length) return;
+      const destino = n < 0 ? lista.length - 1 : n >= lista.length ? 0 : n;
+      trilho.scrollTo({ left: inicio(lista[destino]), behavior: menosMovimento ? 'auto' : 'smooth' });
+    };
+    const mover = (sentido) => {
+      if (sentido > 0 && noFim()) ir(0);
+      else if (sentido < 0 && trilho.scrollLeft <= 4) ir(cartoes().length - 1);
+      else ir(atual() + sentido);
+    };
+
+    // Avanço automático com um único relógio, reiniciado a cada interação.
+    let relogio = null, mouseEmCima = false, tecladoDentro = false;
+    const agendar = (espera) => {
+      clearTimeout(relogio);
+      relogio = setTimeout(passar, espera || INTERVALO_CARROSSEL);
+    };
+    function passar() {
+      const pode = !mouseEmCima && !tecladoDentro && !document.hidden && trilho.scrollWidth > trilho.clientWidth + 4;
+      if (pode) mover(1);
+      agendar();
+    }
+    const mexeu = () => agendar(ESPERA_DEPOIS_DE_MEXER);
+
+    anterior.addEventListener('click', () => { mover(-1); mexeu(); });
+    proxima.addEventListener('click', () => { mover(1); mexeu(); });
+    trilho.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); mexeu(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); mexeu(); }
+    });
+    // Só o mouse de verdade pausa por estar em cima. No celular o toque gera "mouse" falso, que ficaria pausado para sempre.
+    raiz.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mouseEmCima = true; });
+    raiz.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { mouseEmCima = false; agendar(); } });
+    raiz.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') mexeu(); });
+    trilho.addEventListener('touchmove', mexeu, { passive: true });
+    trilho.addEventListener('wheel', mexeu, { passive: true });
+    // Foco só pausa quando veio do teclado (Tab). Depois de clicar numa seta ou num cartão, o foco fica ali e não deve travar o carrossel.
+    const peloTeclado = (el) => { try { return el.matches(':focus-visible'); } catch (e) { return false; } };
+    raiz.addEventListener('focusin', (e) => { tecladoDentro = peloTeclado(e.target); });
+    raiz.addEventListener('focusout', (e) => { if (!raiz.contains(e.relatedTarget)) { tecladoDentro = false; agendar(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) agendar(); });
+
     raiz.dataset.carrossel = 'ativo';
-    setInterval(() => { if (!pausado && !document.hidden && trilho.scrollWidth > trilho.clientWidth) mover(1); }, INTERVALO_CARROSSEL);
+    agendar();
   }
 
   function montarContato() {
