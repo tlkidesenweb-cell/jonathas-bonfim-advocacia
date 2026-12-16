@@ -71,7 +71,7 @@ const ORIGENS = ['Google', 'Google Maps', 'Instagram', 'Indicação', 'Inteligê
 const SCHEMAS = {
   config: { sheet: 'Config', headers: ['chave', 'valor', 'atualizadoEm'] },
   usuarios: { sheet: 'Usuarios', headers: ['id', 'nome', 'email', 'oab', 'papel', 'senhaHash', 'ativo', 'criadoEm', 'ultimoAcesso'] },
-  equipe: { sheet: 'Equipe', headers: ['id', 'nome', 'oab', 'funcao', 'bio', 'foto', 'titulos', 'ordem', 'status', 'revisao', 'atualizadoEm'] },
+  equipe: { sheet: 'Equipe', headers: ['id', 'nome', 'oab', 'funcao', 'bio', 'foto', 'titulos', 'ordem', 'status', 'revisao', 'atualizadoEm', 'destaque'] },
   areas: { sheet: 'Areas', headers: ['id', 'titulo', 'resumo', 'texto', 'icone', 'perguntas', 'documentos', 'ordem', 'status', 'revisao', 'atualizadoEm'] },
   conteudos: { sheet: 'Conteudos', headers: ['id', 'tipo', 'titulo', 'resumo', 'corpo', 'areaId', 'autorId', 'ordem', 'status', 'revisao', 'publicadoEm', 'atualizadoEm'] },
   dossie: { sheet: 'Dossie', headers: ['id', 'tipo', 'refId', 'versao', 'titulo', 'campos', 'hash', 'situacao', 'achados', 'justificativa', 'responsavelId', 'responsavelNome', 'responsavelOab', 'provas', 'registradoEm'] },
@@ -462,8 +462,8 @@ const CONFIG_PADRAO = {
     corSecundaria: '#011548',
     corDestaque: '#005A65',
     corClara: '#F3F4F7',
-    fonteTitulos: 'Cormorant Garamond',
-    fonteTexto: 'Montserrat',
+    fonteTitulos: 'Libre Baskerville',
+    fonteTexto: 'Source Sans 3',
     logo: 'assets/img/logo-navy.png',
     logoClara: 'assets/img/logo-branca.png',
     brasao: 'assets/img/brasao-navy.png',
@@ -551,7 +551,7 @@ const AREAS_PADRAO = [
 
 const EQUIPE_PADRAO = [
   {
-    nome: 'Jonathas Bonfim', oab: '', funcao: 'Advogado',
+    nome: 'Jonathas Bonfim', oab: '', funcao: 'Advogado', destaque: 'true',
     bio: 'Advogado com atuação em direito empresarial, tributário, telecomunicações e planejamento patrimonial.',
     titulos: []
   }
@@ -866,7 +866,7 @@ function loadPublic_() {
     perguntas: Array.isArray(a.perguntas) ? a.perguntas : [], documentos: Array.isArray(a.documentos) ? a.documentos : []
   }));
   const equipe = readRows_('equipe').filter((e) => e.status === 'publicado').sort(byOrder_).map((e) => ({
-    id: e.id, nome: e.nome, oab: e.oab, funcao: e.funcao, bio: e.bio, foto: e.foto,
+    id: e.id, nome: e.nome, oab: e.oab, funcao: e.funcao, bio: e.bio, foto: e.foto, destaque: e.destaque === 'true',
     titulos: (Array.isArray(e.titulos) ? e.titulos : []).filter((t) => t && t.arquivo).map((t) => ({ titulo: t.titulo, instituicao: t.instituicao }))
   }));
   const conteudos = readRows_('conteudos').filter((c) => c.status === 'publicado').sort((a, b) => String(b.publicadoEm).localeCompare(String(a.publicadoEm)) || byOrder_(a, b)).map((c) => ({
@@ -1117,6 +1117,11 @@ function limparTitulos_(lista, atual) {
   }).filter((t) => t.titulo);
 }
 
+/** Só uma pessoa fica em destaque no site: ao marcar uma, as outras deixam de estar. */
+function desmarcarOutrosDestaques_(id) {
+  readRows_('equipe').filter((e) => e.id !== id && e.destaque === 'true').forEach((e) => { e.destaque = ''; writeRow_('equipe', e); });
+}
+
 function salvarEquipe_(b, u) {
   const d = b.item || {};
   const atual = d.id ? findById_('equipe', d.id) : null;
@@ -1124,9 +1129,11 @@ function salvarEquipe_(b, u) {
     id: atual ? atual.id : novoId_('eq'),
     nome: clean_(d.nome, 120), oab: clean_(d.oab, 60), funcao: clean_(d.funcao, 120), bio: clean_(d.bio, 1500),
     foto: atual ? atual.foto : '', titulos: limparTitulos_(d.titulos, atual),
-    ordem: Number(d.ordem) || (atual ? atual.ordem : nextOrder_('equipe')), atualizadoEm: agoraISO_()
+    ordem: Number(d.ordem) || (atual ? atual.ordem : nextOrder_('equipe')), atualizadoEm: agoraISO_(),
+    destaque: d.destaque === true || d.destaque === 'true' ? 'true' : ''
   };
   if (!item.nome) throw publicError_('Informe o nome.', 'VALIDATION');
+  if (item.destaque && /advogad/i.test(item.funcao) && !item.oab) throw publicError_('Para ficar em destaque no site, o advogado precisa da inscrição na OAB.', 'VALIDATION');
   if (/advogad/i.test(item.funcao) && !item.oab && d.status === 'publicado') {
     throw publicError_('Advogado só aparece no site com a inscrição na OAB (Código de Ética, art. 44).', 'VALIDATION');
   }
@@ -1135,6 +1142,7 @@ function salvarEquipe_(b, u) {
   const dec = decidirPublicacao_('equipe', item, d.status || 'publicado', b.justificativa, u);
   item.status = dec.status; item.revisao = dec.revisao;
   writeRow_('equipe', item);
+  if (item.destaque) desmarcarOutrosDestaques_(item.id);
   clearPublicCache_();
   return { item: item };
 }

@@ -4,7 +4,7 @@
  * Nada que passa pelo servidor do escritório (Apps Script) é guardado aqui.
  * Os direitos são da Antero Consultoria e Registro de Marcas.
  */
-const VERSAO = 'advocacia-v3';
+const VERSAO = 'advocacia-v4';
 const ARQUIVOS = [
   './', 'index.html', 'cliente.html', 'painel.html', 'privacidade.html',
   'css/estilo.css', 'js/config.js',

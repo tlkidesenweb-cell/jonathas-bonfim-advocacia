@@ -75,9 +75,9 @@
       trocar(corpo,
         h('div', { class: 'bloco-topo' }, h('h2', null, nome), h('button', { type: 'button', class: 'btn btn-primario btn-pequeno', onclick: () => editar(null, area) }, '+ Adicionar')),
         avisoEquipe(),
-        ent === 'equipe' ? h('p', { class: 'meta' }, 'Advogados aparecem com a inscrição na OAB. Títulos acadêmicos só vão ao ar com o comprovante anexado, que fica guardado no Dossiê.') : null,
+        ent === 'equipe' ? h('p', { class: 'meta' }, 'Advogados aparecem com a inscrição na OAB. Títulos acadêmicos só vão ao ar com o comprovante anexado, que fica guardado no Dossiê. Quem estiver marcado como destaque aparece no site em um bloco próprio, logo depois de "Sobre o escritório".') : null,
         r.itens.length ? h('ul', { class: 'lista' }, r.itens.map((x, i) => h('li', null,
-          h('div', { class: 'principal' }, h('div', { class: 'titulo' }, x.titulo || x.nome, ' ', statusTexto(x.status), ent === 'conteudos' ? h('span', { class: 'etiqueta', style: { marginLeft: '.4rem' } }, x.tipo === 'faq' ? 'Dúvida' : 'Artigo') : null),
+          h('div', { class: 'principal' }, h('div', { class: 'titulo' }, x.titulo || x.nome, ' ', statusTexto(x.status), ent === 'equipe' && String(x.destaque) === 'true' ? h('span', { class: 'etiqueta ok', style: { marginLeft: '.4rem' } }, 'Destaque') : null, ent === 'conteudos' ? h('span', { class: 'etiqueta', style: { marginLeft: '.4rem' } }, x.tipo === 'faq' ? 'Dúvida' : 'Artigo') : null),
             h('div', { class: 'meta' }, x.resumo || x.funcao || (x.oab ? 'OAB ' + x.oab : '') || '')),
           h('div', { class: 'acoes-linha' },
             ent !== 'conteudos' ? h('button', { type: 'button', class: 'btn btn-claro btn-pequeno', title: 'Subir', 'aria-label': 'Subir', disabled: i === 0, onclick: () => mover(i, -1) }, '▲') : null,
@@ -147,18 +147,19 @@
     desenhar();
     const f = Painel.formulario({
       titulo: x ? 'Editar ' + x.nome : 'Nova pessoa na equipe', largo: true,
-      valores: x ? Object.assign({}, x, { status: x.status === 'oculto' ? 'oculto' : 'publicado' }) : { status: 'publicado', funcao: 'Advogado' },
+      valores: x ? Object.assign({}, x, { status: x.status === 'oculto' ? 'oculto' : 'publicado', destaque: String(x.destaque) === 'true' }) : { status: 'publicado', funcao: 'Advogado' },
       campos: [
         { nome: 'nome', rotulo: 'Nome', obrigatorio: true },
         { nome: 'funcao', rotulo: 'Função', ajuda: 'Ex.: Advogado, Advogada, Sócio, Estagiária, Assistente.' },
         { nome: 'oab', rotulo: 'Inscrição na OAB', placeholder: 'OAB/CE 12.345', ajuda: 'Obrigatória para advogados.' },
-        { nome: 'bio', rotulo: 'Apresentação', tipo: 'textarea', linhas: 4 },
+        { nome: 'bio', rotulo: 'Apresentação', tipo: 'textarea', linhas: 4, ajuda: 'Resumo da atuação e da formação, em tom sóbrio. O Revisor aponta superlativos e promessas de resultado (Provimento 205/2021).' },
         { nome: 'foto', rotulo: x && x.foto ? 'Trocar foto' : 'Foto', tipo: 'arquivo', aceita: 'image/*' },
-        { nome: 'status', rotulo: 'Publicação', tipo: 'select', opcoes: STATUS_OPC }
+        { nome: 'status', rotulo: 'Publicação', tipo: 'select', opcoes: STATUS_OPC },
+        { nome: 'destaque', rotulo: 'Mostrar em destaque no site, com foto e currículo (só uma pessoa por vez)', tipo: 'checkbox' }
       ].concat(campoJustificativa()),
       depois: h('div', null, h('h3', null, 'Títulos acadêmicos'), caixa),
       salvar: async (d) => {
-        const item = { id: x ? x.id : '', nome: d.nome, funcao: d.funcao, oab: d.oab, bio: d.bio, status: d.status, titulos: [] };
+        const item = { id: x ? x.id : '', nome: d.nome, funcao: d.funcao, oab: d.oab, bio: d.bio, status: d.status, destaque: !!d.destaque, titulos: [] };
         for (const t of titulos) {
           const o = { titulo: t.titulo, instituicao: t.instituicao, ano: t.ano };
           if (t._arquivo) o.dataUrl = await arquivoParaDataUrl(t._arquivo, 5); else if (t.arquivo) o.arquivo = t.arquivo;
@@ -198,7 +199,7 @@
     const cores = [['corPrimaria', 'Cor principal'], ['corSecundaria', 'Cor secundária'], ['corDestaque', 'Cor de destaque'], ['corClara', 'Fundo claro']];
     const imagens = [['logo', 'Logo (fundo claro)'], ['logoClara', 'Logo (fundo escuro)'], ['brasao', 'Brasão (fundo claro)'], ['brasaoClaro', 'Brasão (fundo escuro)'], ['fotoCapa', 'Foto da capa (opcional)']];
     const ctl = {};
-    const fontes = Tema.FONTES || ['Montserrat', 'Cormorant Garamond'];
+    const fontes = Tema.FONTES || ['Libre Baskerville', 'Source Sans 3'];
     trocar(corpo,
       h('h2', null, 'Aparência'),
       h('p', { class: 'meta' }, 'A logo e o brasão atuais foram recortados de prints, como versão provisória. Quando o escritório tiver o arquivo original (PNG com fundo transparente ou SVG), troque aqui.'),

@@ -64,11 +64,16 @@ window.AreaCliente = (() => {
     if (Api.emDemonstracao() && window.ACESSOS_DEMO) {
       form.appendChild(h('div', { class: 'aviso' }, h('strong', null, 'Para testar: '),
         window.ACESSOS_DEMO.cliente.email + ' / ' + window.ACESSOS_DEMO.cliente.senha + ' (cliente comum) ou ',
-        window.ACESSOS_DEMO.mensalista.email + ' / ' + window.ACESSOS_DEMO.mensalista.senha + ' (mensalista).'));
+        window.ACESSOS_DEMO.mensalista.email + ' / ' + window.ACESSOS_DEMO.mensalista.senha + ' (mensalista).',
+        h('br'), 'O acesso do escritório (' + window.ACESSOS_DEMO.escritorio.email + ') entra pelo ', h('a', { href: 'painel.html' }, 'painel do escritório'), ', não por aqui.'));
     }
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       await ocupado(form.querySelector('button'), async () => {
+        if (Api.emDemonstracao() && window.ACESSOS_DEMO && form.elements.email.value.trim().toLowerCase() === window.ACESSOS_DEMO.escritorio.email) {
+          UI.toast('Este é o acesso do escritório. Entre pelo painel do escritório (painel.html).', 'erro');
+          return;
+        }
         try {
           const r = await Api.post('client_login', { email: form.elements.email.value, password: form.elements.senha.value });
           guardarToken(r.token);

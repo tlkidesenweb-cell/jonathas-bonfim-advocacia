@@ -42,6 +42,7 @@
     Tema.aplicar(dados.aparencia);
     montarTextos();
     montarAreas();
+    montarTitular();
     montarEquipe();
     montarConteudos();
     montarInstagram();
@@ -82,10 +83,28 @@
     });
   }
 
+  /** Bloco do advogado titular: só aparece quando alguém da equipe está marcado como destaque no painel. */
+  function montarTitular() {
+    const p = dados.equipe.filter((e) => e.destaque)[0];
+    const secao = $('#titular');
+    if (!p || !secao) return;
+    trocar($('#titular-foto'), p.foto ? h('img', { src: p.foto, alt: 'Foto de ' + p.nome, loading: 'lazy' }) : h('span', { class: 'titular-inicial', 'aria-hidden': 'true' }, p.nome.charAt(0)));
+    $('#titular-funcao').textContent = p.funcao || 'Advogado responsável';
+    $('#titular-nome').textContent = p.nome;
+    $('#titular-oab').textContent = p.oab || '';
+    $('#titular-bio').textContent = p.bio || '';
+    trocar($('#titular-formacao'), p.titulos.length ? [
+      h('h3', null, 'Formação'),
+      h('ul', { class: 'titular-titulos' }, p.titulos.map((t) => h('li', null, h('strong', null, t.titulo), t.instituicao ? h('span', null, t.instituicao) : null)))
+    ] : []);
+    secao.hidden = false;
+  }
+
   function montarEquipe() {
-    if (!dados.equipe.length) return;
+    const pessoas = dados.equipe.filter((e) => !e.destaque); // o titular já tem o bloco próprio
+    if (!pessoas.length) return;
     $('#equipe-secao').hidden = false;
-    trocar($('#lista-equipe'), dados.equipe.map((p) => h('div', { class: 'card' },
+    trocar($('#lista-equipe'), pessoas.map((p) => h('div', { class: 'card' },
       p.foto ? h('img', { class: 'foto', src: p.foto, alt: 'Foto de ' + p.nome, loading: 'lazy' }) : null,
       h('h3', null, p.nome), p.oab ? h('div', { class: 'oab' }, p.oab) : null, h('p', { class: 'meta', style: { color: 'var(--suave)' } }, p.funcao),
       p.bio ? h('p', { style: { fontSize: '.92rem' } }, p.bio) : null,
@@ -108,7 +127,8 @@
     if (!dados.instagram || !dados.instagram.length) return;
     $('#instagram-secao').hidden = false;
     trocar($('#lista-instagram'), dados.instagram.map((p) => {
-      const link = linkSeguro(p.link || p.permalink), img = linkSeguro(p.imagem);
+      // Na demonstração as artes vêm como imagem embutida (data:image), geradas pelo simulador do Instagram.
+      const link = linkSeguro(p.link || p.permalink), img = linkSeguro(p.imagem) || (/^data:image\/(png|jpeg|webp|svg\+xml);/.test(String(p.imagem)) ? p.imagem : '');
       if (!link || !img) return null;
       return h('a', { href: link, target: '_blank', rel: 'noopener', title: (p.legenda || '').slice(0, 120) }, h('img', { src: img, alt: (p.legenda || 'Publicação no Instagram').slice(0, 120), loading: 'lazy' }));
     }));

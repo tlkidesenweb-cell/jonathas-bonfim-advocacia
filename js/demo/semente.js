@@ -10,6 +10,39 @@
     mensalista: { email: 'empresa@demo.com.br', senha: 'empresa12345' }
   };
 
+  // Codifica em base64 no navegador (btoa) e nos testes (Buffer do Node).
+  function base64(texto) {
+    if (typeof raiz.btoa === 'function') return raiz.btoa(unescape(encodeURIComponent(texto)));
+    return Buffer.from(texto, 'utf8').toString('base64');
+  }
+
+  /** Retrato genérico (silhueta) para o destaque do advogado titular. Na versão real, o escritório envia a foto. */
+  function retratoGenerico() {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="720" viewBox="0 0 600 720">' +
+      '<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E7EE"/><stop offset="1" stop-color="#C9CFDB"/></linearGradient></defs>' +
+      '<rect width="600" height="720" fill="url(#f)"/>' +
+      '<circle cx="300" cy="270" r="120" fill="#8D96AA"/>' +
+      '<path d="M90 720c0-140 94-230 210-230s210 90 210 230z" fill="#0D0C2E"/>' +
+      '<path d="M262 500l38 70 38-70z" fill="#fff"/><path d="M292 520h16l10 120h-36z" fill="#005A65"/>' +
+      '<text x="300" y="60" text-anchor="middle" font-size="26" font-family="Arial, sans-serif" fill="#5B6478">Foto de exemplo</text></svg>';
+    return 'data:image/svg+xml;base64,' + base64(svg);
+  }
+
+  /** PDF de uma página, só para servir de comprovante de exemplo de um título. */
+  function comprovanteGenerico(titulo) {
+    const texto = 'Comprovante de exemplo da demonstracao: ' + titulo.normalize('NFD').replace(/[^\x20-\x7e]/g, '');
+    const conteudo = 'BT /F1 14 Tf 50 750 Td (' + texto.replace(/[()\\]/g, '') + ') Tj ET';
+    const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+      '<< /Length ' + conteudo.length + ' >>\nstream\n' + conteudo + '\nendstream', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+    let pdf = '%PDF-1.4\n';
+    const pos = objs.map((o, i) => { const p = pdf.length; pdf += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; return p; });
+    const xref = pdf.length;
+    pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + pos.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('') +
+      'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    return 'data:application/pdf;base64,' + base64(pdf);
+  }
+
   function semearDemo(srv) {
     const post = (b) => {
       const r = JSON.parse(srv.doPost({ postData: { contents: JSON.stringify(b) } }).getContent());
@@ -33,6 +66,20 @@
     const A = (action, b) => post(Object.assign({ action: action, token: adm }, b || {}));
     const areas = A('areas_list').itens;
     A('equipe_list').itens.filter((e) => !e.oab && /advogad/i.test(e.funcao)).forEach((e) => A('equipe_save', { item: Object.assign({}, e, { oab: 'OAB/CE 00.000 (exemplo)' }) }));
+
+    // Destaque do advogado titular: foto, resumo e títulos comprovados (texto e foto genéricos de exemplo).
+    const titular = A('equipe_list').itens.filter((e) => String(e.destaque) === 'true')[0];
+    if (titular) {
+      const titulos = [
+        { titulo: 'Graduação em Direito (exemplo)', instituicao: 'Universidade de exemplo', ano: '2008' },
+        { titulo: 'Pós-graduação em Direito Tributário (exemplo)', instituicao: 'Instituição de ensino de exemplo', ano: '2012' }
+      ].map((t) => Object.assign(t, { dataUrl: comprovanteGenerico(t.titulo) }));
+      A('equipe_save', { item: Object.assign({}, titular, {
+        bio: 'Atua em direito empresarial, tributário e planejamento patrimonial, acompanhando empresas e famílias em contratos, defesas administrativas e organização de patrimônio. Texto de exemplo da demonstração: o escritório escreve o próprio resumo no painel.',
+        titulos: titulos, fotoDataUrl: retratoGenerico(), destaque: true, status: 'publicado'
+      }) });
+    }
+    A('equipe_save', { item: { nome: 'Ana Ribeiro (exemplo)', funcao: 'Advogada', oab: 'OAB/CE 00.001 (exemplo)', bio: 'Atua no contencioso cível e no acompanhamento de processos dos clientes mensalistas.', status: 'publicado', titulos: [] } });
 
     // CRM: contatos que procuraram o escritório, em várias etapas do funil
     post({ action: 'atendimento', data: { nome: 'Ricardo Alves Pinto', email: 'ricardo@exemplo.com', telefone: '85988880001', areaId: areas[1].id, relato: 'Recebi um auto de infração do estado e quero entender as opções de defesa.', consentimento: true, origemDeclarada: 'Instagram', urgente: true } });
@@ -60,10 +107,13 @@
     post({ action: 'client_senha', token: t, atual: r.senhaTemporaria, nova: ACESSOS_DEMO.cliente.senha });
 
     // Cliente mensalista: demandas com prioridade e cobranças
-    r = A('cliente_save', { item: { nome: 'Construtora Exemplo Ltda', email: ACESSOS_DEMO.mensalista.email, telefone: '85988882222', documento: '', mensalista: true, valorMensal: '3000', diaVencimento: 10 } });
+    r = A('cliente_save', { item: { nome: 'Construtora Exemplo Ltda', email: ACESSOS_DEMO.mensalista.email, telefone: '85988882222', documento: '11.222.333/0001-81', mensalista: true, valorMensal: '3000', diaVencimento: 10 } });
     const emp = r.item.id;
     const casoEmp = A('caso_save', { item: { clienteId: emp, titulo: 'Defesa em auto de infração (ICMS)', area: 'Tributário', numero: '', cadenciaDias: 15 } }).item.id;
     A('andamento_save', { item: { casoId: casoEmp, data: dia(-5), termo: 'Impugnação', titulo: 'Defesa apresentada', explicacao: 'Apresentamos a defesa administrativa dentro do prazo.', proximoPasso: 'Aguardar o julgamento em primeira instância.', visivel: true } });
+    // Processo judicial com número no padrão CNJ: serve para testar a importação de andamentos (DataJud e Astrea simulados).
+    const casoCobranca = A('caso_save', { item: { clienteId: emp, titulo: 'Ação de cobrança contra a Comercial Alfa', area: 'Cível', numero: '0201234-56.2025.8.06.0001', cadenciaDias: 15 } }).item.id;
+    A('andamento_save', { item: { casoId: casoCobranca, data: dia(-30), termo: 'Distribuído por sorteio', titulo: 'Ação apresentada à Justiça', explicacao: 'Entramos com a ação de cobrança. Ela foi enviada para uma das varas cíveis de Fortaleza.', proximoPasso: 'Aguardar o juiz mandar avisar a outra parte.', visivel: true } });
     t = post({ action: 'client_login', email: ACESSOS_DEMO.mensalista.email, password: r.senhaTemporaria }).token;
     t = post({ action: 'client_senha', token: t, atual: r.senhaTemporaria, nova: ACESSOS_DEMO.mensalista.senha }).token;
     const C = (action, b) => post(Object.assign({ action: action, token: t }, b || {}));

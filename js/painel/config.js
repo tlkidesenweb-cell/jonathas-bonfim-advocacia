@@ -106,6 +106,8 @@
       h('h2', null, 'Integrações'),
       h('p', { class: 'meta' }, 'Todas começam desligadas e nenhuma é obrigatória. As chaves ficam guardadas no servidor do escritório (Apps Script) e não aparecem no site. O passo a passo de cada uma está no LEIA-ME.'),
 
+      Api.emDemonstracao() && adm ? blocoDemonstracao(cfg, area, bloco) : null,
+
       bloco('Pagamentos pelo Asaas', ligada(cfg.pagamentosAtivo),
         h('p', null, 'Com o Asaas, o cliente mensalista paga por boleto, Pix ou cartão numa página do próprio Asaas. A conta é do escritório e as tarifas são as do Asaas. Sem o Asaas, use a cobrança manual em Mensalistas.'),
         chave('ASAAS_KEY', 'Chave de API do Asaas', 'No Asaas: Integrações > Chaves de API. Comece pelo ambiente de testes (sandbox).'),
@@ -144,6 +146,47 @@
 
       bloco('WhatsApp', h('span', { class: 'etiqueta ok' }, 'Pronto'),
         h('p', null, 'O site e o painel usam o link oficial do WhatsApp (wa.me), sem custo e sem cadastro. Cada conversa é aberta por uma pessoa, uma a uma, como pede a OAB. Preencha o número em Dados do escritório.')));
+  }
+
+  // ---------------------------------------------------------------- demonstração das integrações
+  // Só no modo demonstração: liga tudo com chaves de exemplo. Os serviços respondem pelo simulador (js/demo/simulador.js),
+  // no mesmo formato da instalação real, sem sair do navegador e sem cobrança.
+
+  const CHAVES_EXEMPLO = {
+    ASAAS_KEY: '$aact_hmlg_000DEMONSTRACAO', ASTREA_CLIENT_ID: 'demo-client-id', ASTREA_CLIENT_SECRET: 'demo-client-secret',
+    DATAJUD_KEY: 'demo-chave-publica-cnj', ANTHROPIC_KEY: 'sk-ant-demonstracao', IG_TOKEN: 'IGDEMONSTRACAO'
+  };
+  const ROTEIRO_DEMO = [
+    ['Astrea', 'Aqui em Integrações, clique em "Conectar à conta do Astrea" e autorize na página simulada da Aurum. Depois use "Vincular processos aos casos".'],
+    ['CNJ (DataJud)', 'Em Clientes, abra o caso "Ação de cobrança" da Construtora Exemplo e clique em "Importar andamentos". Eles chegam como rascunho para você revisar.'],
+    ['Claude', 'No mesmo caso, crie um novo andamento, cole o texto do tribunal e clique em "Sugerir com o Claude".'],
+    ['Instagram', 'Abra o site. A seção do Instagram mostra os posts de exemplo, e um deles fica de fora porque o Revisor Ético barrou o texto.'],
+    ['Asaas', 'Em Mensalistas > Cobranças, escolha a Construtora Exemplo e crie a mensalidade automática. Depois entre na área do cliente com ' + ((window.ACESSOS_DEMO || {}).mensalista || {}).email + ', abra Pagamentos e clique em Pagar.'],
+    ['WhatsApp', 'No site, o botão do WhatsApp mostra antes a conversa que vai abrir.']
+  ];
+
+  function blocoDemonstracao(cfg, area, bloco) {
+    const tudoLigado = cfg.pagamentosAtivo && cfg.astreaAtivo && cfg.datajudAtivo && cfg.iaAtiva && cfg.instagramAtivo;
+    return bloco('Teste das integrações (demonstração)', h('span', { class: 'etiqueta alerta' }, 'Simulação'),
+      h('p', null, 'Na demonstração, cada integração responde com dados de exemplo, no mesmo formato do serviço real. Nada sai deste navegador, nenhuma conta é usada e nada é cobrado.'),
+      h('div', { class: 'ferramentas' },
+        tudoLigado ? null : h('button', { type: 'button', class: 'btn btn-primario btn-pequeno', onclick: (ev) => ocupado(ev.currentTarget, () => ligarExemplos(area)) }, 'Ligar todas com dados de exemplo'),
+        h('button', { type: 'button', class: 'btn btn-claro btn-pequeno', onclick: mostrarRoteiro }, 'Onde ver cada uma')));
+  }
+
+  async function ligarExemplos(area) {
+    try {
+      for (const nome of Object.keys(CHAVES_EXEMPLO)) await Painel.chamar('integracao_chave', { nome: nome, valor: CHAVES_EXEMPLO[nome] });
+      await Painel.chamar('config_save', { integracoes: { pagamentosAtivo: true, asaasAmbiente: 'sandbox', astreaAtivo: true, datajudAtivo: true, iaAtiva: true, instagramAtivo: true } });
+      await Painel.chamar('instagram_atualizar');
+      toast('Integrações de exemplo ligadas.', 'ok');
+      await render(area);
+      mostrarRoteiro();
+    } catch (e) { erro(e); }
+  }
+
+  function mostrarRoteiro() {
+    modal({ titulo: 'Onde ver cada integração', corpo: h('ol', { class: 'roteiro-demo' }, ROTEIRO_DEMO.map(([nome, texto]) => h('li', null, h('strong', null, nome + ': '), texto))) });
   }
 
   async function conectarAstrea(area) {

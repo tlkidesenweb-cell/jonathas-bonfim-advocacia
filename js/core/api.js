@@ -27,16 +27,29 @@ window.Api = (() => {
     });
   }
 
+  // Ao mudar os dados de exemplo (semente), suba este número: a demonstração recomeça limpa no navegador de quem já a abriu.
+  const VERSAO_DADOS_DEMO = '4';
+  const CHAVE_VERSAO_DEMO = 'demoAdvVersaoDados';
+
   const armazenamento = {
     ler: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     gravar: (k, v) => localStorage.setItem(k, v)
   };
 
+  function apagarDadosDemo() {
+    try { Object.keys(localStorage).filter((k) => k.indexOf('demoAdv_') === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* navegador sem armazenamento */ }
+  }
+
   function demo() {
     if (!demoPromessa) {
       demoPromessa = (async () => {
-        for (const s of ['js/demo/shims.js', 'js/demo/codigo-servidor.js', 'js/demo/semente.js']) await carregarScript(s);
+        for (const s of ['js/demo/simulador.js', 'js/demo/shims.js', 'js/demo/codigo-servidor.js', 'js/demo/semente.js', 'js/demo/telas.js']) await carregarScript(s);
+        if (armazenamento.ler(CHAVE_VERSAO_DEMO) !== VERSAO_DADOS_DEMO) {
+          apagarDadosDemo();
+          armazenamento.gravar(CHAVE_VERSAO_DEMO, VERSAO_DADOS_DEMO);
+        }
         const shims = window.criarShimsDemo(armazenamento);
+        window.SimuladorDemo = shims.demo.simulador; // botões das páginas simuladas (js/demo/telas.js)
         const srv = window.criarServidorDemo(shims);
         if (!shims.demo.temDados()) window.semearDemo(srv);
         return { srv, shims };
@@ -100,8 +113,6 @@ window.Api = (() => {
     get: (action, params) => chamar('GET', Object.assign({ action }, params || {})),
     post: (action, dados) => chamar('POST', Object.assign({ action }, dados || {})),
     emailsDemo: async () => (configurado() ? [] : (await demo()).shims.demo.emails()),
-    reiniciarDemo() {
-      Object.keys(localStorage).filter((k) => k.indexOf('demoAdv_') === 0).forEach((k) => localStorage.removeItem(k));
-    }
+    reiniciarDemo: apagarDadosDemo
   };
 })();

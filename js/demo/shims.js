@@ -181,6 +181,11 @@
 
     const emails = ler('emails', []);
 
+    // Serviços de fora (Astrea, CNJ, Claude, Instagram, Asaas) respondem pelo simulador da demonstração.
+    const fabricaSimulador = raiz.criarSimuladorDemo || (typeof require === 'function' ? require('./simulador.js').criarSimuladorDemo : null);
+    const limparCache = (prefixo) => { Object.keys(cache).filter((k) => k.indexOf(prefixo) === 0).forEach((k) => { delete cache[k]; }); gravar('cache', cache); };
+    const simulador = fabricaSimulador ? fabricaSimulador({ ler: ler, gravar: gravar, limparCache: limparCache }) : null;
+
     return {
       SpreadsheetApp: { getActiveSpreadsheet: () => planilha, getUi: () => { throw new Error('sem interface'); } },
       CacheService: { getScriptCache: () => cacheObj },
@@ -203,12 +208,13 @@
       },
       Drive: { Permissions: { create() {} } },
       MailApp: { sendEmail(o) { emails.unshift({ para: o.to, assunto: o.subject, texto: o.body, em: new Date().toISOString() }); emails.length = Math.min(emails.length, 30); gravar('emails', emails); } },
-      UrlFetchApp: { fetch() { return { getResponseCode: () => 503, getContentText: () => '{"code":"DEMO"}' }; } },
+      UrlFetchApp: simulador ? simulador.UrlFetchApp : { fetch() { return { getResponseCode: () => 503, getContentText: () => '{"code":"DEMO"}' }; } },
       ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }) }) }) },
       ContentService: { MimeType: { JSON: 'json', JAVASCRIPT: 'js' }, createTextOutput: (t) => ({ conteudo: t, setMimeType() { return this; }, getContent: () => t }) },
       // utilidades para a tela de demonstração
       demo: {
-        imagem(id) { const f = drive.arquivos[id]; return f ? 'data:' + f.mime + ';base64,' + f.b64 : ''; },
+        imagem(id) { const f = drive.arquivos[id]; return f ? 'data:' + f.mime + ';base64,' + f.b64 : (simulador ? simulador.imagem(id) : ''); },
+        simulador: simulador ? simulador.painel : null,
         emails: () => emails.slice(),
         temDados: () => Object.keys(abas).length > 0
       }

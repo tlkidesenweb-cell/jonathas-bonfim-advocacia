@@ -14,6 +14,8 @@
  *   8. Painel do escritório
  *   9. Política de privacidade
  *  10. Botão de instalar o app
+ *  11. Advogado titular em destaque (site público)
+ *  12. Modo demonstração: páginas simuladas das integrações
  */
 
 /* ==========================================================================
@@ -21,7 +23,7 @@
    ========================================================================== */
 :root {
   --primaria: #0D0C2E; --secundaria: #011548; --destaque: #005A65; --clara: #F3F4F7;
-  --fonte-titulos: 'Cormorant Garamond', Georgia, serif; --fonte-texto: 'Montserrat', system-ui, sans-serif;
+  --fonte-titulos: 'Libre Baskerville', Georgia, serif; --fonte-texto: 'Source Sans 3', system-ui, sans-serif;
   --texto: #1d1f2b; --suave: #5b6075; --linha: #dfe2ea; --branco: #fff;
   --ok: #1f7a4d; --alerta: #a86400; --perigo: #b42318;
   --raio: 10px; --sombra: 0 6px 24px rgba(13, 12, 46, .08);
@@ -32,10 +34,12 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--fonte-texto); color: var(--texto); background: var(--branco); line-height: 1.6; font-size: 16px; }
 img { max-width: 100%; display: block; }
 a { color: var(--destaque); }
-h1, h2, h3, h4 { font-family: var(--fonte-titulos); color: var(--primaria); line-height: 1.15; margin: 0 0 .5em; font-weight: 600; }
-h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); }
-h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
-h3 { font-size: 1.45rem; }
+/* Títulos: a Libre Baskerville só tem os pesos 400 e 700 e é mais larga que uma Garamond; por isso os tamanhos são contidos. */
+h1, h2, h3, h4 { font-family: var(--fonte-titulos); color: var(--primaria); line-height: 1.22; margin: 0 0 .5em; font-weight: 400; letter-spacing: -.005em; text-wrap: balance; }
+h3, h4 { font-weight: 700; }
+h1 { font-size: clamp(1.85rem, 4.4vw, 3rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2.15rem); }
+h3 { font-size: 1.2rem; }
 p { margin: 0 0 1em; }
 .ico { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .conteiner { width: min(var(--largura), 100% - 2.5rem); margin-inline: auto; }
@@ -109,7 +113,7 @@ dialog::backdrop { background: rgba(13,12,46,.55); }
 .topo .conteiner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 72px; }
 .marca-site { display: flex; align-items: center; gap: .7rem; text-decoration: none; color: var(--primaria); }
 .marca-site img { height: 46px; width: auto; }
-.marca-site .nome { font-family: var(--fonte-titulos); font-size: 1.3rem; font-weight: 600; line-height: 1.05; }
+.marca-site .nome { font-family: var(--fonte-titulos); font-size: 1.12rem; font-weight: 700; line-height: 1.1; }
 .marca-site .nome small { display: block; font-family: var(--fonte-texto); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); font-weight: 500; }
 .menu { display: flex; gap: 1.4rem; align-items: center; }
 .menu a { text-decoration: none; color: var(--primaria); font-weight: 500; font-size: .92rem; }
@@ -123,7 +127,7 @@ dialog::backdrop { background: rgba(13,12,46,.55); }
 }
 .hero { background: radial-gradient(circle at 85% 20%, rgba(0,90,101,.35), transparent 55%), linear-gradient(135deg, var(--primaria), var(--secundaria)); color: #fff; padding: clamp(4rem, 9vw, 7rem) 0; position: relative; overflow: hidden; }
 .hero::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 340px; height: 340px; background: url('../assets/img/brasao-branca.png') center/contain no-repeat; opacity: .07; }
-.hero h1 { color: #fff; max-width: 15ch; }
+.hero h1 { color: #fff; max-width: 18ch; overflow-wrap: break-word; }
 .hero p { max-width: 56ch; font-size: 1.08rem; color: rgba(255,255,255,.86); }
 .hero .acoes { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 1.6rem; }
 .secao { padding: clamp(3.5rem, 7vw, 5.5rem) 0; }
@@ -174,7 +178,7 @@ dialog::backdrop { background: rgba(13,12,46,.55); }
 .opcao { border: 1px solid var(--linha); border-radius: 10px; padding: .9rem 1rem; background: #fff; text-align: left; cursor: pointer; font: inherit; display: flex; gap: .6rem; align-items: center; min-height: 52px; }
 .opcao.escolhida { border-color: var(--destaque); background: #e8f4f5; }
 .wizard-acoes { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
-.protocolo { font-size: 1.6rem; font-family: var(--fonte-titulos); color: var(--destaque); }
+.protocolo { font-size: 1.4rem; font-family: var(--fonte-titulos); color: var(--destaque); }
 
 /* ==========================================================================
    7. Área do cliente e painel (estrutura comum)
@@ -205,7 +209,7 @@ dialog::backdrop { background: rgba(13,12,46,.55); }
 .lista .acoes-linha { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
 .numero { background: #fff; border-radius: 12px; padding: 1rem; }
-.numero strong { display: block; font-size: 1.7rem; font-family: var(--fonte-titulos); color: var(--primaria); line-height: 1.1; }
+.numero strong { display: block; font-size: 1.5rem; font-family: var(--fonte-titulos); color: var(--primaria); line-height: 1.1; }
 .numero span { font-size: .8rem; color: var(--suave); }
 .linha-tempo { border-left: 2px solid var(--linha); margin-left: .4rem; padding-left: 1.1rem; }
 .linha-tempo .item { position: relative; padding-bottom: 1.2rem; }
@@ -222,7 +226,7 @@ dialog::backdrop { background: rgba(13,12,46,.55); }
 .demanda .ordem { display: flex; flex-direction: column; gap: .2rem; }
 .demanda .ordem button { border: 1px solid var(--linha); background: #fff; border-radius: 6px; width: 32px; height: 28px; cursor: pointer; font-size: .8rem; }
 .cobranca { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; align-items: center; }
-.cobranca .valor { font-family: var(--fonte-titulos); font-size: 1.5rem; color: var(--primaria); font-weight: 600; }
+.cobranca .valor { font-family: var(--fonte-titulos); font-size: 1.35rem; color: var(--primaria); font-weight: 700; }
 .codigo-copia { font-family: ui-monospace, monospace; font-size: .8rem; word-break: break-all; background: var(--clara); padding: .7rem; border-radius: 8px; }
 .tabela { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .tabela th, .tabela td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--clara); vertical-align: top; }
@@ -260,7 +264,7 @@ dl dd { margin: 0 0 .3rem; }
    9. Política de privacidade
    ========================================================================== */
 .texto-longo { max-width: 760px; }
-.texto-longo h1 { font-family: var(--fonte-titulos); font-size: 2.2rem; margin: 0 0 1rem; }
+.texto-longo h1 { font-family: var(--fonte-titulos); font-size: clamp(1.6rem, 4vw, 2rem); margin: 0 0 1rem; }
 .texto-longo h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
 .texto-longo ul { padding-left: 1.2rem; }
 .texto-longo li { margin: .35rem 0; }
@@ -270,3 +274,43 @@ dl dd { margin: 0 0 .3rem; }
    ========================================================================== */
 .botao-instalar { position: fixed; left: 1rem; bottom: 1rem; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 @media print { .botao-instalar { display: none; } }
+
+/* ==========================================================================
+   11. Advogado titular em destaque (site público)
+   ========================================================================== */
+.titular { padding-top: 0; }
+.titular-cartao { display: grid; grid-template-columns: minmax(160px, 260px) 1fr; gap: clamp(1.4rem, 4vw, 2.8rem); align-items: center; background: var(--clara); border-radius: var(--raio); padding: clamp(1.2rem, 3vw, 2.2rem); border-left: 4px solid var(--destaque); }
+.titular-foto { aspect-ratio: 5 / 6; border-radius: var(--raio); overflow: hidden; background: #dfe3ec; display: grid; place-items: center; }
+.titular-foto img { width: 100%; height: 100%; object-fit: cover; }
+.titular-inicial { font-family: var(--fonte-titulos); font-size: 4rem; color: var(--primaria); }
+.titular-texto h2 { margin-bottom: .2rem; }
+.titular-texto .oab { font-size: .86rem; color: var(--destaque); font-weight: 600; margin-bottom: .9rem; }
+.titular-texto p { max-width: 62ch; }
+.titular-texto h3 { font-size: 1rem; margin: 1.1rem 0 .4rem; }
+.titular-titulos { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.titular-titulos li { padding-left: .9rem; border-left: 2px solid var(--linha); font-size: .94rem; }
+.titular-titulos li span { display: block; color: var(--suave); font-size: .86rem; }
+@media (max-width: 640px) {
+  .titular-cartao { grid-template-columns: 1fr; }
+  .titular-foto { max-width: 220px; }
+}
+
+/* ==========================================================================
+   12. Modo demonstração: páginas simuladas das integrações
+   Só aparecem quando o site ainda não tem servidor (js/demo/telas.js).
+   ========================================================================== */
+.aviso-demo { background: #fff3c4; color: #5a4500; border-radius: 8px; padding: .6rem .8rem; font-size: .86rem; margin: 0 0 1rem; }
+.demo-dados { display: grid; gap: .35rem; margin: 0 0 1rem; }
+.demo-dado { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--linha); padding: .35rem 0; font-size: .92rem; }
+.demo-dado span:first-child { color: var(--suave); }
+.demo-dado strong { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.demo-recibo { background: #e5f5ec; color: var(--ok); border-radius: 8px; padding: .8rem 1rem; font-weight: 600; margin: 0 0 1rem; }
+.demo-forma { display: grid; gap: .7rem; justify-items: start; }
+.demo-forma textarea, .demo-forma input { width: 100%; font: .82rem ui-monospace, Menlo, Consolas, monospace; }
+.demo-qr { width: 180px; height: 180px; image-rendering: pixelated; border: 1px solid var(--linha); border-radius: 8px; background: #fff; }
+.demo-boleto { border: 1px solid var(--linha); border-radius: 8px; padding: 1rem; background: #fff; }
+.demo-boleto-topo { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font: .9rem ui-monospace, Menlo, Consolas, monospace; border-bottom: 2px solid var(--texto); padding-bottom: .5rem; margin-bottom: .8rem; }
+.demo-barras { width: 100%; height: 64px; display: block; margin-top: .8rem; }
+.demo-whats { background: #e7f8ee; border-radius: 10px 10px 10px 2px; padding: .8rem 1rem; white-space: pre-wrap; font-size: .92rem; margin: 0 0 1rem; }
+.roteiro-demo { padding-left: 1.2rem; display: grid; gap: .7rem; }
+.roteiro-demo li strong { color: var(--primaria); }
