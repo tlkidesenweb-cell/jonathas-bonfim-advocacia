@@ -1,6 +1,6 @@
 /*
  * Painel > Escritório: dados do escritório, usuários, integrações (Astrea, CNJ, Claude, Instagram,
- * Asaas), minha senha e cópia de segurança. Chaves ficam só no servidor (Apps Script), nunca no site.
+ * Asaas, notícias dos tribunais), minha senha e cópia de segurança. Chaves ficam só no servidor (Apps Script), nunca no site.
  * Os direitos são da Antero Consultoria e Registro de Marcas.
  */
 (() => {
@@ -104,7 +104,7 @@
 
     trocar(corpo,
       h('h2', null, 'Integrações'),
-      h('p', { class: 'meta' }, 'Todas começam desligadas e nenhuma é obrigatória. As chaves ficam guardadas no servidor do escritório (Apps Script) e não aparecem no site. O passo a passo de cada uma está no LEIA-ME.'),
+      h('p', { class: 'meta' }, 'As que usam conta ou chave começam desligadas e nenhuma é obrigatória. As chaves ficam guardadas no servidor do escritório (Apps Script) e não aparecem no site. O passo a passo de cada uma está no LEIA-ME.'),
 
       Api.emDemonstracao() && adm ? blocoDemonstracao(cfg, area, bloco) : null,
 
@@ -144,8 +144,63 @@
         st.instagramAtualizadoEm ? h('p', { class: 'meta' }, 'Última atualização: ' + dataHoraBR(st.instagramAtualizadoEm)) : null,
         ch.IG_TOKEN ? h('button', { type: 'button', class: 'btn btn-claro btn-pequeno', onclick: (ev) => ocupado(ev.currentTarget, async () => { try { const r = await Painel.chamar('instagram_atualizar'); toast(r.mostrados + ' post(s) no site, ' + r.ocultos + ' ocultado(s) pelo Revisor.', 'ok'); render(area); } catch (e) { erro(e); } }) }, 'Atualizar posts agora') : null),
 
+      blocoNoticias(cfg, st.fontesNoticias || [], area, bloco, ligada, salvarFlags, interruptor),
+
       bloco('WhatsApp', h('span', { class: 'etiqueta ok' }, 'Pronto'),
         h('p', null, 'O site e o painel usam o link oficial do WhatsApp (wa.me), sem custo e sem cadastro. Cada conversa é aberta por uma pessoa, uma a uma, como pede a OAB. Preencha o número em Dados do escritório.')));
+  }
+
+  // ---------------------------------------------------------------- notícias e informativos no site
+  // O servidor lê os feeds públicos dos tribunais (27_Noticias.gs). O site mostra só título, fonte, data e link.
+
+  const OFICIAL = /^https?:\/\/([^/?#:]+\.)?(jus\.br|leg\.br|gov\.br|mp\.br|oab\.org\.br)([/?#:]|$)/i;
+
+  function blocoNoticias(cfg, catalogo, area, bloco, ligada, salvarFlags, interruptor) {
+    const gestao = Painel.gestao();
+    const marcadas = Array.isArray(cfg.noticiasFontes) ? cfg.noticiasFontes : [];
+    const extras = Array.isArray(cfg.noticiasExtras) ? cfg.noticiasExtras.slice() : [];
+    const resultado = h('div', { class: 'meta' });
+
+    const fontes = catalogo.map((f) => h('label', { class: 'check' },
+      h('input', { type: 'checkbox', checked: marcadas.indexOf(f.id) !== -1, disabled: !gestao, onchange: (e) => {
+        const lista = marcadas.filter((x) => x !== f.id).concat(e.target.checked ? [f.id] : []);
+        salvarFlags({ noticiasFontes: lista });
+      } }), h('span', null, f.nome)));
+
+    const linhaExtra = (f, i) => h('li', null, h('strong', null, f.nome + ' · ' + (f.tipo || 'Notícia')), ' ', h('span', { class: 'meta' }, f.url), ' ',
+      gestao ? h('button', { type: 'button', class: 'btn btn-claro btn-pequeno', onclick: () => salvarFlags({ noticiasExtras: extras.filter((x, j) => j !== i) }, 'Fonte removida.') }, 'Remover') : null);
+
+    const nome = h('input', { type: 'text', maxlength: 40, placeholder: 'Ex.: TJCE' });
+    const tipo = selecao('tipoFonte', [{ valor: 'Notícia', texto: 'Notícias' }, { valor: 'Informativo', texto: 'Informativo' }], 'Notícia');
+    const url = h('input', { type: 'url', placeholder: 'https://… (endereço do feed RSS)' });
+    const adicionar = () => {
+      const u = url.value.trim();
+      if (!nome.value.trim() || !u) { toast('Preencha o nome e o endereço do feed.', 'erro'); return; }
+      if (!OFICIAL.test(u)) { toast('Use só endereços oficiais (.jus.br, .leg.br, .gov.br, .mp.br ou da OAB).', 'erro'); return; }
+      if (extras.length >= 4) { toast('Até 4 fontes extras.', 'erro'); return; }
+      salvarFlags({ noticiasExtras: extras.concat([{ nome: nome.value.trim(), tipo: tipo.value, url: u }]) }, 'Fonte adicionada. Use "Testar fontes" para conferir.');
+    };
+
+    const testar = (ev) => ocupado(ev.currentTarget, async () => {
+      try {
+        const r = await Painel.chamar('noticias_testar');
+        trocar(resultado, h('ul', null, (r.fontes || []).map((f) => h('li', null, h('strong', null, f.fonte + ': '),
+          f.ok ? f.quantidade + ' item(ns). Mais recente: ' + (f.maisRecente || '') : 'não respondeu (' + f.erro + '). O site segue com as outras fontes.'))));
+        if (!(r.fontes || []).length) trocar(resultado, 'Nenhuma fonte marcada.');
+      } catch (e) { erro(e); }
+    });
+
+    return bloco('Notícias e informativos no site', ligada(cfg.noticiasAtivo),
+      h('p', null, 'Mostra no site um carrossel com as últimas notícias e informativos de jurisprudência publicados pelos tribunais, passando a cada 3 segundos. Cada cartão leva ao site oficial. Gratuito e sem chave. O site mostra só título, fonte e data, sem copiar o texto e sem comentário do escritório, como pede o Provimento 205 da OAB.'),
+      gestao ? interruptor('noticiasAtivo', 'Mostrar notícias e informativos no site') : null,
+      h('h4', null, 'Fontes'), h('div', { class: 'grade-checks' }, fontes),
+      gestao ? campo('Quantos itens no carrossel', h('input', { type: 'number', min: 4, max: 20, value: cfg.noticiasQuantidade || 12, onchange: (e) => salvarFlags({ noticiasQuantidade: Number(e.target.value) }) })) : null,
+      h('h4', null, 'Outras fontes oficiais (até 4)'),
+      extras.length ? h('ul', null, extras.map(linhaExtra)) : h('p', { class: 'meta' }, 'Nenhuma. Você pode incluir o feed RSS de outro tribunal ou órgão oficial, como o TJCE ou o CNJ, quando tiver o endereço.'),
+      gestao && extras.length < 4 ? h('div', { class: 'grade-2' }, campo('Nome', nome), campo('Tipo', tipo), campo('Endereço do feed', url, 'Só endereços oficiais: .jus.br, .leg.br, .gov.br, .mp.br ou OAB.')) : null,
+      gestao && extras.length < 4 ? h('button', { type: 'button', class: 'btn btn-claro btn-pequeno', onclick: adicionar }, 'Adicionar fonte') : null,
+      gestao ? h('div', { class: 'ferramentas' }, h('button', { type: 'button', class: 'btn btn-claro btn-pequeno', onclick: testar }, 'Testar fontes')) : null,
+      resultado);
   }
 
   // ---------------------------------------------------------------- demonstração das integrações
@@ -162,6 +217,7 @@
     ['Claude', 'No mesmo caso, crie um novo andamento, cole o texto do tribunal e clique em "Sugerir com o Claude".'],
     ['Instagram', 'Abra o site. A seção do Instagram mostra os posts de exemplo, e um deles fica de fora porque o Revisor Ético barrou o texto.'],
     ['Asaas', 'Em Mensalistas > Cobranças, escolha a Construtora Exemplo e crie a mensalidade automática. Depois entre na área do cliente com ' + ((window.ACESSOS_DEMO || {}).mensalista || {}).email + ', abra Pagamentos e clique em Pagar.'],
+    ['Notícias', 'Já vem ligada. Abra o site: o carrossel "Notícias e informativos dos tribunais" passa sozinho a cada 3 segundos. Na demonstração os títulos são de exemplo e levam à página inicial de cada tribunal.'],
     ['WhatsApp', 'No site, o botão do WhatsApp mostra antes a conversa que vai abrir.']
   ];
 
