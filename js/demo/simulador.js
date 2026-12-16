@@ -1,5 +1,5 @@
 /*
- * Modo demonstração: simulador dos serviços de fora (Astrea, DataJud do CNJ, Claude, Instagram e Asaas).
+ * Modo demonstração: simulador dos serviços de fora (Astrea, DataJud do CNJ, Claude, Instagram, Asaas e os feeds de notícias dos tribunais).
  *
  * Substitui o UrlFetchApp do Google só na demonstração. O código do servidor é o mesmo da instalação real:
  * ele monta o pedido como faria de verdade, e este arquivo responde no mesmo formato que cada serviço usa,
@@ -375,6 +375,53 @@
       return resposta(404, { errors: [{ code: 'not_found', description: 'Recurso não encontrado.' }] });
     }
 
+    // ------------------------------------------------ feeds de notícias e informativos (RSS e Atom)
+
+    /**
+     * Notícias de exemplo, com links para a página inicial de cada órgão. O formato é o mesmo dos feeds reais:
+     * RSS 2.0 com data em português (como o do STJ) e Atom para os informativos.
+     */
+    const NOTICIAS_EXEMPLO = [
+      ['Notícia de exemplo: tribunal uniformiza entendimento sobre prazo em recursos', 'https://www.stj.jus.br/'],
+      ['Notícia de exemplo: plenário conclui julgamento sobre direito do consumidor', 'https://portal.stf.jus.br/'],
+      ['Notícia de exemplo: conselho publica nova orientação sobre processo eletrônico', 'https://www.cnj.jus.br/'],
+      ['Notícia de exemplo: corte define tese sobre contratos bancários', 'https://www.stj.jus.br/'],
+      ['Notícia de exemplo: mutirão de conciliação atende famílias no Ceará', 'https://www.tjce.jus.br/'],
+      ['Notícia de exemplo: tribunal trabalhista divulga calendário de audiências', 'https://www.tst.jus.br/']
+    ];
+    const INFORMATIVOS_EXEMPLO = [
+      ['Informativo de exemplo: edição com julgados de direito civil e processual', 'https://www.stj.jus.br/'],
+      ['Informativo de exemplo: edição com destaques de direito tributário', 'https://www.stj.jus.br/'],
+      ['Informativo de exemplo: edição extraordinária sobre recursos repetitivos', 'https://www.stj.jus.br/']
+    ];
+    const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
+    const MESES_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+    function dataRssPt(iso) {
+      const d = new Date(iso + 'T10:00:00Z');
+      return DIAS_SEMANA[d.getUTCDay()] + ', ' + MESES_PT[d.getUTCMonth()] + ' ' + String(d.getUTCDate()).padStart(2, '0') + ' ' + d.getUTCFullYear() + ' 10:00:00';
+    }
+
+    function feedRss(lista) {
+      const itens = lista.map(([titulo, link], i) => '<item><title><![CDATA[' + titulo + ']]></title><link>' + link + '</link>' +
+        '<description><![CDATA[Texto da notícia, que o site não copia.]]></description><pubDate>' + dataRssPt(somaDias(hojeISO(), -i)) + '</pubDate></item>').join('');
+      return '<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Notícias (exemplo)</title>' + itens + '</channel></rss>';
+    }
+
+    function feedAtom(lista) {
+      const itens = lista.map(([titulo, link], i) => '<entry><title>' + escaparXml(titulo) + '</title><link href="' + escaparXml(link) + '"/>' +
+        '<updated>' + somaDias(hojeISO(), -2 - i * 7) + 'T12:00:00Z</updated><summary>Resumo que o site não copia.</summary></entry>').join('');
+      return '<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Informativos (exemplo)</title>' + itens + '</feed>';
+    }
+
+    function feedNoticias(u) {
+      if (/InformativoFeed|TesesFeed|PesquisaProntaFeed/i.test(u)) return resposta(200, feedAtom(INFORMATIVOS_EXEMPLO));
+      const host = (/^https?:\/\/([^/?#:]+)/i.exec(u) || [])[1].toLowerCase();
+      if (/(^|\.)stj\.jus\.br$/.test(host)) return resposta(200, feedRss(NOTICIAS_EXEMPLO));
+      // Fonte extra cadastrada no painel: notícias de exemplo com o nome e a página inicial do próprio órgão.
+      return resposta(200, feedRss(NOTICIAS_EXEMPLO.slice(0, 3).map(([t]) => [t + ' (' + host + ')', 'https://' + host + '/'])));
+    }
+
     // ------------------------------------------------ roteador (UrlFetchApp.fetch)
 
     function buscar(url, opcoes) {
@@ -384,6 +431,7 @@
       if (/^https:\/\/api\.anthropic\.com\//.test(u)) return claude(u, opcoes);
       if (/^https:\/\/graph\.instagram\.com\//.test(u)) return instagram(u);
       if (/^https:\/\/api(-sandbox)?\.asaas\.com\/v3\//.test(u)) return asaas(u, opcoes);
+      if (/^https?:\/\/[^/?#]+\.(jus|leg|gov|mp)\.br\//i.test(u)) return feedNoticias(u);
       return resposta(503, { code: 'DEMO', message: 'Serviço não simulado na demonstração.' });
     }
 

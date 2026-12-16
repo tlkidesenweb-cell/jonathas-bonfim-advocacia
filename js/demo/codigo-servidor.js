@@ -163,6 +163,7 @@ function doGet(e) {
   return respond_(() => {
     const action = p.action || 'public';
     if (action === 'public') return loadPublic_();
+    if (action === 'noticias') return noticiasPublicas_();
     if (action === 'health') return { time: new Date().toISOString() };
     throw publicError_('Ação inválida.');
   }, p.callback);
@@ -477,7 +478,12 @@ const CONFIG_PADRAO = {
     astreaAtivo: false,
     iaAtiva: false,
     pagamentosAtivo: false,
-    asaasAmbiente: 'sandbox'
+    asaasAmbiente: 'sandbox',
+    // Notícias e informativos de fontes oficiais no site (27_Noticias.gs). Gratuito e sem chave.
+    noticiasAtivo: true,
+    noticiasFontes: ['stj_noticias', 'stj_informativo'],
+    noticiasExtras: [],
+    noticiasQuantidade: 12
   }
 };
 
@@ -551,7 +557,7 @@ const AREAS_PADRAO = [
 
 const EQUIPE_PADRAO = [
   {
-    nome: 'Jonathas Bonfim', oab: '', funcao: 'Advogado', destaque: 'true',
+    nome: 'Jonathas Bonfim', oab: '', funcao: 'Advogado', destaque: 'true', foto: 'assets/img/foto-titular.jpg',
     bio: 'Advogado com atuação em direito empresarial, tributário, telecomunicações e planejamento patrimonial.',
     titulos: []
   }
@@ -1247,6 +1253,7 @@ function salvarConfig_(b, u) {
     if ('pagamentosAtivo' in p) i.pagamentosAtivo = p.pagamentosAtivo === true;
     if ('asaasAmbiente' in p) i.asaasAmbiente = p.asaasAmbiente === 'producao' ? 'producao' : 'sandbox';
     if ('instagramQuantidade' in p) i.instagramQuantidade = Math.min(12, Math.max(3, Number(p.instagramQuantidade) || 6));
+    limparConfigNoticias_(p, i); // 27_Noticias.gs
     setConfig_('integracoes', Object.assign({}, atual.integracoes, i));
     out.integracoes = true;
   }
@@ -1978,7 +1985,7 @@ function statusIntegracoes_() {
   const p = props_();
   const tem = {};
   CHAVES_SECRETAS.concat(['ASTREA_REFRESH']).forEach((k) => { tem[k] = !!p.getProperty(k); });
-  return { chaves: tem, config: getConfig_().integracoes, instagramAtualizadoEm: p.getProperty('IG_ATUALIZADO') || '' };
+  return { chaves: tem, config: getConfig_().integracoes, instagramAtualizadoEm: p.getProperty('IG_ATUALIZADO') || '', fontesNoticias: catalogoNoticias_() };
 }
 
 function salvarChave_(b) {
@@ -2783,6 +2790,174 @@ function cobrancaManualBaixa_(b) {
 }
 
 
+// ===== 27_Noticias.gs
+/**
+ * 27_Noticias.gs
+ * Notícias e informativos de fontes oficiais (tribunais, conselhos, Legislativo), lidos dos feeds RSS/Atom públicos.
+ *
+ * Regras:
+ * - Só título, fonte, data e link para a página oficial. O texto da notícia não é copiado (direitos autorais).
+ * - Só endereços oficiais (.jus.br, .leg.br, .gov.br, .mp.br e OAB), tanto do feed quanto do link de cada notícia.
+ * - Nada de comentário do escritório junto da notícia: é conteúdo informativo (Provimento 205/2021 da OAB).
+ * - Cache de 30 minutos; se uma fonte cair, o site continua mostrando a última lista boa.
+ *
+ * Plataforma para escritórios de advocacia. Os direitos são da Antero Consultoria e Registro de Marcas.
+ */
+
+/** Fontes prontas. Endereços conferidos em 16/12/2026 na página de feeds do STJ (stj.jus.br > Conteúdos por Feed). */
+const FONTES_NOTICIAS = {
+  stj_noticias: { nome: 'STJ', tipo: 'Notícia', url: 'https://res.stj.jus.br/hrestp-c-portalp/RSS.xml' },
+  stj_informativo: { nome: 'STJ', tipo: 'Informativo', url: 'https://processo.stj.jus.br/jurisprudencia/externo/InformativoFeed' },
+  stj_teses: { nome: 'STJ', tipo: 'Jurisprudência em Teses', url: 'https://scon.stj.jus.br/SCON/JurisprudenciaEmTesesFeed' },
+  stj_pesquisa_pronta: { nome: 'STJ', tipo: 'Pesquisa Pronta', url: 'https://scon.stj.jus.br/SCON/PesquisaProntaFeed' }
+};
+
+const NOTICIAS_CACHE_SEGUNDOS = 1800;
+const NOTICIAS_MAX_EXTRAS = 4;
+const HOSTS_OFICIAIS = /(^|\.)(jus\.br|leg\.br|gov\.br|mp\.br|oab\.org\.br)$/i;
+
+/** Aceita só endereços http(s) de órgãos oficiais. Devolve o endereço limpo ou ''. */
+function urlOficial_(url) {
+  const m = /^(https?):\/\/([^/?#:]+)(:\d+)?([/?#][^\s<>"']*)?$/i.exec(String(url || '').trim());
+  if (!m || !HOSTS_OFICIAIS.test(m[2])) return '';
+  return m[1].toLowerCase() + '://' + m[2].toLowerCase() + (m[4] || '/');
+}
+
+/** Fontes prontas para o painel mostrar (sem os endereços, que não mudam). */
+function catalogoNoticias_() {
+  return Object.keys(FONTES_NOTICIAS).map((id) => ({ id: id, nome: FONTES_NOTICIAS[id].nome + ' · ' + FONTES_NOTICIAS[id].tipo }));
+}
+
+/** Lista das fontes ligadas no painel: as prontas marcadas e as extras que o escritório cadastrou. */
+function fontesNoticiasAtivas_(cfg) {
+  const i = cfg.integracoes;
+  const prontas = (Array.isArray(i.noticiasFontes) ? i.noticiasFontes : []).filter((id) => FONTES_NOTICIAS[id])
+    .map((id) => Object.assign({ id: id }, FONTES_NOTICIAS[id]));
+  const extras = (Array.isArray(i.noticiasExtras) ? i.noticiasExtras : []).filter((f) => f && urlOficial_(f.url))
+    .map((f, n) => ({ id: 'extra' + n, nome: f.nome, tipo: f.tipo || 'Notícia', url: urlOficial_(f.url) }));
+  return prontas.concat(extras);
+}
+
+// ---------------------------------------------------------------- leitura dos feeds (RSS 2.0 e Atom)
+
+function textoXml_(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (x, n) => String.fromCharCode(Number(n)))
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function campoXml_(bloco, nomes) {
+  for (const n of nomes) {
+    const m = new RegExp('<' + n + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + n + '>', 'i').exec(bloco);
+    if (m && textoXml_(m[1])) return textoXml_(m[1]);
+  }
+  return '';
+}
+
+/** Data do feed em AAAA-MM-DD. Entende ISO (Atom) e o formato do RSS, inclusive com dias e meses em português. */
+function dataFeed_(s) {
+  const t = String(s || '').trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  const MESES = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, abr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, set: 9, oct: 10, out: 10, nov: 11, dec: 12, dez: 12 };
+  m = /(\d{1,2})\s+([a-zç]{3})[a-zç]*\.?\s+(\d{4})/i.exec(t) || null;
+  let dia, mes, ano;
+  if (m) { dia = m[1]; mes = MESES[m[2].toLowerCase()]; ano = m[3]; }
+  else {
+    m = /([a-zç]{3})[a-zç]*\.?\s+(\d{1,2})\s+(\d{4})/i.exec(t); // "dez 16 2026"
+    if (m) { mes = MESES[m[1].toLowerCase()]; dia = m[2]; ano = m[3]; }
+  }
+  if (!mes) return '';
+  return ano + '-' + String(mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+}
+
+/** Itens de um feed: só título, link oficial e data. Descrição e corpo da notícia são ignorados de propósito. */
+function lerFeed_(xml, fonte) {
+  const texto = String(xml || '');
+  const blocos = texto.match(/<item[\s>][\s\S]*?<\/item>/gi) || texto.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  return blocos.slice(0, 30).map((b) => {
+    const href = /<link[^>]*\shref\s*=\s*["']([^"']+)["']/i.exec(b);
+    const link = urlOficial_(textoXml_(href ? href[1] : campoXml_(b, ['link', 'guid'])));
+    return {
+      titulo: clean_(campoXml_(b, ['title']), 220),
+      link: link,
+      data: dataFeed_(campoXml_(b, ['pubDate', 'published', 'updated', 'dc:date'])),
+      fonte: clean_(fonte.nome, 40),
+      tipo: clean_(fonte.tipo, 40)
+    };
+  }).filter((n) => n.titulo && n.link);
+}
+
+function buscarFonteNoticias_(fonte) {
+  const r = http_(fonte.url, { headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' }, followRedirects: true });
+  if (r.code !== 200) throw new Error('HTTP ' + r.code);
+  const itens = lerFeed_(r.texto, fonte);
+  if (!itens.length) throw new Error('feed sem notícias reconhecíveis');
+  return itens;
+}
+
+/** Junta as fontes, tira repetidas e intercala as fontes para o carrossel não ficar só com uma. */
+function juntarNoticias_(listas, quantidade) {
+  const vistos = {};
+  const chave = (n) => n.link + '|' + n.titulo.toLowerCase();
+  const filas = listas.map((l) => l.filter((n) => (vistos[chave(n)] ? false : (vistos[chave(n)] = true)))
+    .sort((a, b) => String(b.data).localeCompare(String(a.data))));
+  const out = [];
+  while (out.length < quantidade && filas.some((f) => f.length)) filas.forEach((f) => { if (f.length && out.length < quantidade) out.push(f.shift()); });
+  return out;
+}
+
+/** Usada pelo site (GET action=noticias). Nunca falha: em último caso devolve a última lista boa ou nada. */
+function noticiasPublicas_() {
+  const cfg = getConfig_();
+  if (!cfg.integracoes.noticiasAtivo) return { itens: [] };
+  const emCache = cache_().get('noticias_v1');
+  if (emCache) return { itens: JSON.parse(emCache) };
+  const listas = [];
+  fontesNoticiasAtivas_(cfg).forEach((f) => { try { listas.push(buscarFonteNoticias_(f)); } catch (e) { /* fonte fora do ar: segue com as outras */ } });
+  let itens = juntarNoticias_(listas, Math.min(20, Math.max(4, Number(cfg.integracoes.noticiasQuantidade) || 12)));
+  if (itens.length) props_().setProperty('NOTICIAS_ULTIMAS', JSON.stringify(itens));
+  else { try { itens = JSON.parse(props_().getProperty('NOTICIAS_ULTIMAS') || '[]'); } catch (e) { itens = []; } }
+  try { cache_().put('noticias_v1', JSON.stringify(itens), NOTICIAS_CACHE_SEGUNDOS); } catch (e) { /* segue sem cache */ }
+  return { itens: itens };
+}
+
+/** Painel: testa cada fonte ligada e mostra quantas notícias trouxe ou o erro. Limpa o cache para o site atualizar. */
+function noticiasTestar_() {
+  const cfg = getConfig_();
+  const resultado = fontesNoticiasAtivas_(cfg).map((f) => {
+    try {
+      const itens = buscarFonteNoticias_(f);
+      return { fonte: f.nome + ' · ' + f.tipo, ok: true, quantidade: itens.length, maisRecente: itens[0] ? itens[0].titulo : '' };
+    } catch (e) {
+      return { fonte: f.nome + ' · ' + f.tipo, ok: false, erro: String(e.message || e).slice(0, 160) };
+    }
+  });
+  try { cache_().remove('noticias_v1'); } catch (e) { /* ok */ }
+  return { fontes: resultado };
+}
+
+/** Valida o que o painel manda sobre notícias (chamada por salvarConfig_). */
+function limparConfigNoticias_(p, i) {
+  if ('noticiasAtivo' in p) i.noticiasAtivo = p.noticiasAtivo === true;
+  if ('noticiasFontes' in p) i.noticiasFontes = (Array.isArray(p.noticiasFontes) ? p.noticiasFontes : []).filter((id) => FONTES_NOTICIAS[id]);
+  if ('noticiasQuantidade' in p) i.noticiasQuantidade = Math.min(20, Math.max(4, Number(p.noticiasQuantidade) || 12));
+  if ('noticiasExtras' in p) {
+    const extras = Array.isArray(p.noticiasExtras) ? p.noticiasExtras : [];
+    if (extras.some((f) => f && f.url && !urlOficial_(f.url))) {
+      throw publicError_('Use só endereços de órgãos oficiais (terminados em .jus.br, .leg.br, .gov.br, .mp.br ou da OAB).', 'VALIDATION');
+    }
+    i.noticiasExtras = extras.slice(0, NOTICIAS_MAX_EXTRAS).map((f) => ({ nome: clean_(f && f.nome, 40), tipo: clean_(f && f.tipo, 40) || 'Notícia', url: urlOficial_(f && f.url) }))
+      .filter((f) => f.nome && f.url);
+  }
+  try { cache_().remove('noticias_v1'); } catch (e) { /* ok */ }
+}
+
+
 // ===== 90_Revisor.gs
 /**
  * 90_Revisor.gs
@@ -3351,6 +3526,7 @@ function acoesEscritorio_() {
       ia_andamento: { fn: iaAndamento_ },
       ia_testar: { fn: iaTestar_, papeis: ADMIN },
       instagram_atualizar: { fn: instagramAtualizar_, papeis: GESTAO },
+      noticias_testar: { fn: noticiasTestar_, papeis: GESTAO },
 
       // Mensalistas e cobranças
       demandas_list: { fn: listarDemandas_ },
