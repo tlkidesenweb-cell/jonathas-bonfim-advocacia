@@ -1,0 +1,17 @@
+{
+  "name": "Área do cliente",
+  "short_name": "Meu caso",
+  "description": "Acompanhe seu caso, demandas, documentos e pagamentos. Os direitos são da Antero Consultoria e Registro de Marcas.",
+  "lang": "pt-BR",
+  "id": "cliente.html",
+  "start_url": "cliente.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0D0C2E",
+  "theme_color": "#0D0C2E",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

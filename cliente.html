@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Área do cliente (Meu Processo). Os direitos são da Antero Consultoria e Registro de Marcas. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Área do cliente</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0D0C2E">
+  <meta name="author" content="Os direitos são da Antero Consultoria e Registro de Marcas">
+  <link rel="icon" href="assets/icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest-cliente.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="app-corpo">
+  <header class="app-topo">
+    <div class="conteiner">
+      <a class="marca-site" href="index.html">
+        <img src="assets/img/brasao-branca.png" alt="" width="38" height="38">
+        <span class="nome"><span id="nome-escritorio">Área do cliente</span><small>Área do cliente</small></span>
+      </a>
+      <div id="topo-acoes"></div>
+    </div>
+  </header>
+  <main id="app" class="conteiner"><p class="vazio">Carregando…</p></main>
+  <footer class="rodape-app">
+    <div>Seus dados ficam protegidos e só você e o escritório têm acesso. <a href="privacidade.html">Privacidade</a></div>
+    <div>Tecnologia: Os direitos são da Antero Consultoria e Registro de Marcas.</div>
+  </footer>
+  <script src="js/config.js"></script>
+  <script src="js/core/api.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/tema.js"></script>
+  <script src="js/cliente/base.js"></script>
+  <script src="js/cliente/inicio.js"></script>
+  <script src="js/cliente/casos.js"></script>
+  <script src="js/cliente/demandas.js"></script>
+  <script src="js/cliente/pagamentos.js"></script>
+  <script src="js/cliente/documentos.js"></script>
+  <script src="js/cliente/reunioes.js"></script>
+  <script src="js/cliente/propostas.js"></script>
+  <script src="js/cliente/dados.js"></script>
+  <script>AreaCliente.iniciar();</script>
+</body>
+</html>

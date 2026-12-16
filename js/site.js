@@ -1,0 +1,260 @@
+/*
+ * Site público: textos, áreas, equipe, conteúdos, Instagram, contato e o primeiro atendimento.
+ * O site público nunca mostra valores, formas de pagamento nem promessas (Provimento 205/2021 da OAB).
+ * Os direitos são da Antero Consultoria e Registro de Marcas.
+ */
+(() => {
+  const { $, h, trocar, paragrafos, icone, campo, selecao, linkWhatsApp, telefoneBR, linkSeguro, dataBR, modal, erro, ocupado, arquivoParaDataUrl, toast } = UI;
+  let dados = null;
+
+  // Origem da visita (para o relatório de origem dos contatos). Fica só na sessão do navegador.
+  function origemDaVisita() {
+    const p = new URLSearchParams(location.search);
+    const guardada = JSON.parse(sessionStorage.getItem('origemVisita') || 'null');
+    if (guardada) return guardada;
+    let ref = '';
+    try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { ref = ''; }
+    if (ref === location.hostname) ref = '';
+    const o = { fonte: p.get('utm_source') || '', meio: p.get('utm_medium') || '', campanha: p.get('utm_campaign') || '', referencia: ref };
+    sessionStorage.setItem('origemVisita', JSON.stringify(o));
+    return o;
+  }
+  origemDaVisita();
+
+  // ---------------------------------------------------------------- menu
+  const botaoMenu = $('#menu-botao');
+  botaoMenu.appendChild(icone('menu'));
+  botaoMenu.addEventListener('click', () => {
+    const aberto = $('#menu').classList.toggle('aberto');
+    botaoMenu.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+  });
+  $('#menu').addEventListener('click', (e) => { if (e.target.tagName === 'A') $('#menu').classList.remove('aberto'); });
+
+  // ---------------------------------------------------------------- carregar
+  async function carregar() {
+    UI.faixaDemo();
+    try {
+      dados = await Api.get('public');
+    } catch (e) {
+      erro(e);
+      return;
+    }
+    Tema.aplicar(dados.aparencia);
+    montarTextos();
+    montarAreas();
+    montarEquipe();
+    montarConteudos();
+    montarInstagram();
+    montarContato();
+    montarRodape();
+    Wizard.iniciar();
+    UI.registrarApp();
+  }
+
+  function montarTextos() {
+    const e = dados.escritorio, s = dados.site;
+    document.querySelectorAll('[data-campo]').forEach((el) => { if (e[el.dataset.campo]) el.textContent = e[el.dataset.campo]; });
+    document.title = (e.nomeCurto || e.nome) + ' | ' + (e.subtitulo || 'Advocacia');
+    $('#hero-titulo').textContent = s.heroTitulo || '';
+    $('#hero-destaque').textContent = s.heroDestaque || '';
+    $('#hero-texto').textContent = s.heroTexto || '';
+    $('#sobre-titulo').textContent = s.sobreTitulo || 'Sobre o escritório';
+    trocar($('#sobre-texto'), paragrafos(s.sobreTexto));
+    $('#portal-titulo').textContent = s.portalTitulo || 'Área do cliente';
+    $('#portal-texto').textContent = s.portalTexto || '';
+    $('#atendimento-titulo').textContent = s.atendimentoTitulo || 'Primeiro atendimento';
+    $('#atendimento-texto').textContent = s.atendimentoTexto || '';
+    $('#aviso-informativo').textContent = s.avisoInformativo || '';
+  }
+
+  function montarAreas() {
+    trocar($('#lista-areas'), dados.areas.map((a) => h('button', { type: 'button', class: 'card card-area', onclick: () => abrirArea(a) },
+      icone(a.icone || 'balanca'), h('h3', null, a.titulo), h('p', null, a.resumo), h('span', { class: 'meta', style: { color: 'var(--destaque)', fontWeight: 600, fontSize: '.85rem' } }, 'Saiba mais'))));
+  }
+
+  function abrirArea(a) {
+    modal({
+      titulo: a.titulo,
+      corpo: h('div', null, paragrafos(a.texto),
+        a.documentos.length ? h('div', null, h('h3', { style: { fontSize: '1.15rem' } }, 'Documentos que costumam ajudar'), h('ul', null, a.documentos.map((d) => h('li', null, d)))) : null,
+        h('p', { class: 'aviso' }, dados.site.avisoInformativo)),
+      acoes: [{ texto: 'Iniciar primeiro atendimento', classe: 'btn-primario', onClick: (f) => { f(); Wizard.iniciar(a.id); location.hash = '#atendimento'; } }]
+    });
+  }
+
+  function montarEquipe() {
+    if (!dados.equipe.length) return;
+    $('#equipe-secao').hidden = false;
+    trocar($('#lista-equipe'), dados.equipe.map((p) => h('div', { class: 'card' },
+      p.foto ? h('img', { class: 'foto', src: p.foto, alt: 'Foto de ' + p.nome, loading: 'lazy' }) : null,
+      h('h3', null, p.nome), p.oab ? h('div', { class: 'oab' }, p.oab) : null, h('p', { class: 'meta', style: { color: 'var(--suave)' } }, p.funcao),
+      p.bio ? h('p', { style: { fontSize: '.92rem' } }, p.bio) : null,
+      p.titulos.length ? h('ul', { style: { fontSize: '.85rem', color: 'var(--suave)' } }, p.titulos.map((t) => h('li', null, t.titulo + (t.instituicao ? ' (' + t.instituicao + ')' : '')))) : null)));
+  }
+
+  function montarConteudos() {
+    const artigos = dados.conteudos.filter((c) => c.tipo !== 'faq');
+    const faqs = dados.conteudos.filter((c) => c.tipo === 'faq');
+    trocar($('#lista-artigos'), artigos.map((c) => h('button', { type: 'button', class: 'card card-area artigo-card', onclick: () => abrirArtigo(c) },
+      h('span', { class: 'data' }, c.publicadoEm ? dataBR(c.publicadoEm) : 'Artigo'), h('h3', null, c.titulo), h('p', null, c.resumo))));
+    trocar($('#lista-faq'), faqs.length ? [h('h3', null, 'Perguntas frequentes'), faqs.map((c) => h('details', null, h('summary', null, c.titulo), h('div', { style: { marginTop: '.6rem' } }, paragrafos(c.corpo))))] : []);
+  }
+
+  function abrirArtigo(c) {
+    modal({ titulo: c.titulo, classe: 'largo', corpo: h('div', null, h('p', { class: 'meta' }, c.publicadoEm ? 'Publicado em ' + dataBR(c.publicadoEm) : ''), paragrafos(c.corpo), h('p', { class: 'aviso' }, dados.site.avisoInformativo)) });
+  }
+
+  function montarInstagram() {
+    if (!dados.instagram || !dados.instagram.length) return;
+    $('#instagram-secao').hidden = false;
+    trocar($('#lista-instagram'), dados.instagram.map((p) => {
+      const link = linkSeguro(p.link || p.permalink), img = linkSeguro(p.imagem);
+      if (!link || !img) return null;
+      return h('a', { href: link, target: '_blank', rel: 'noopener', title: (p.legenda || '').slice(0, 120) }, h('img', { src: img, alt: (p.legenda || 'Publicação no Instagram').slice(0, 120), loading: 'lazy' }));
+    }));
+  }
+
+  function montarContato() {
+    const e = dados.escritorio;
+    const itens = [];
+    const item = (ico, titulo, texto, href, novaAba) => h(href ? 'a' : 'div', { class: 'contato-item', href: href || null, target: novaAba ? '_blank' : null, rel: novaAba ? 'noopener' : null },
+      icone(ico), h('div', null, h('strong', null, titulo), h('span', null, texto)));
+    // Os três caminhos do Linktree do escritório: agendamento, e-mail e local.
+    itens.push(item('agenda', 'Agendar consulta', linkSeguro(e.agendamentoUrl) ? 'Escolha o melhor horário' : 'Comece pelo primeiro atendimento', linkSeguro(e.agendamentoUrl) || '#atendimento', !!linkSeguro(e.agendamentoUrl)));
+    if (e.email) itens.push(item('email', 'E-mail', e.email, 'mailto:' + e.email));
+    if (e.endereco || e.cidade) itens.push(item('local', 'Local', [e.endereco, e.cidade].filter(Boolean).join(', '), linkSeguro(e.mapaUrl), true));
+    if (e.whatsapp) itens.push(item('whatsapp', 'WhatsApp', telefoneBR(e.whatsapp), linkWhatsApp(e.whatsapp, e.whatsappMensagem), true));
+    if (e.telefone) itens.push(item('telefone', 'Telefone', telefoneBR(e.telefone), 'tel:+55' + String(e.telefone).replace(/\D/g, '')));
+    if (e.horario) itens.push(item('relogio', 'Horário', e.horario));
+    if (e.instagram) itens.push(item('instagram', 'Instagram', '@' + String(e.instagram).replace(/^@/, ''), 'https://www.instagram.com/' + encodeURIComponent(String(e.instagram).replace(/^@/, '')) + '/', true));
+    if (linkSeguro(e.linkedin)) itens.push(item('linkedin', 'LinkedIn', 'Perfil profissional', e.linkedin, true));
+    trocar($('#lista-contato'), itens);
+    if (e.whatsapp && !$('.flutuante-whats')) {
+      document.body.appendChild(h('a', { class: 'flutuante-whats', href: linkWhatsApp(e.whatsapp, e.whatsappMensagem), target: '_blank', rel: 'noopener', 'aria-label': 'Conversar pelo WhatsApp' }, icone('whatsapp')));
+    }
+    // Botão flutuante do Instagram, no mesmo padrão do WhatsApp, logo acima dele.
+    const perfil = String(e.instagram || '').trim().replace(/^@/, '');
+    if (perfil && !$('.flutuante-insta')) {
+      document.body.appendChild(h('a', { class: 'flutuante-insta' + (e.whatsapp ? '' : ' sozinho'), href: 'https://www.instagram.com/' + encodeURIComponent(perfil) + '/', target: '_blank', rel: 'noopener', 'aria-label': 'Ver o Instagram do escritório' }, icone('instagram')));
+    }
+  }
+
+  function montarRodape() {
+    const e = dados.escritorio;
+    const linhas = [h('strong', { style: { color: '#fff' } }, e.nome)];
+    if (e.registroOab) linhas.push(h('span', null, (e.tipo === 'sociedade' ? 'Sociedade de advogados registrada na ' : 'Inscrição: ') + e.registroOab));
+    if (e.cnpj) linhas.push(h('span', null, 'CNPJ ' + e.cnpj));
+    if (e.endereco) linhas.push(h('span', null, [e.endereco, e.cidade].filter(Boolean).join(', ')));
+    linhas.push(h('span', null, dados.site.avisoInformativo));
+    trocar($('#rodape-linhas'), linhas);
+  }
+
+  // ---------------------------------------------------------------- primeiro atendimento
+  const Wizard = (() => {
+    let passo = 0, estado = null;
+    const raiz = () => $('#wizard');
+
+    function iniciar(areaId) {
+      estado = { areaId: areaId || '', respostas: {}, relato: '', parteContraria: '', documentoParteContraria: '', urgente: false, anexos: [] };
+      passo = areaId ? 1 : 0;
+      desenhar();
+    }
+    const area = () => dados.areas.filter((a) => a.id === estado.areaId)[0] || null;
+    const barra = () => h('div', { class: 'wizard-passos', 'aria-hidden': 'true' }, [0, 1, 2, 3].map((i) => h('span', { class: i <= passo ? 'feito' : '' })));
+    const acoes = (voltar, avancar, textoAvancar) => h('div', { class: 'wizard-acoes' },
+      voltar ? h('button', { type: 'button', class: 'btn btn-claro', onclick: voltar }, 'Voltar') : h('span'),
+      h('button', { type: 'submit', class: 'btn btn-primario' }, textoAvancar || 'Continuar'));
+
+    function desenhar() {
+      const r = raiz();
+      if (passo === 0) {
+        trocar(r, barra(), h('h3', null, 'Qual é o assunto?'),
+          h('div', { class: 'opcoes' }, dados.areas.concat([{ id: '', titulo: 'Outro assunto', icone: 'documento' }]).map((a) =>
+            h('button', { type: 'button', class: 'opcao', onclick: () => { estado.areaId = a.id; passo = 1; desenhar(); } }, icone(a.icone || 'balanca'), a.titulo))));
+        return;
+      }
+      if (passo === 1) {
+        const a = area();
+        const perguntas = a ? a.perguntas : [];
+        if (!perguntas.length) { passo = 2; desenhar(); return; }
+        const form = h('form', null, barra(), h('h3', null, a.titulo), h('p', { class: 'meta', style: { color: 'var(--suave)' } }, 'Responda o que souber. Nada aqui é obrigatório.'),
+          perguntas.map((p, i) => {
+            const nome = 'p' + i, atual = estado.respostas[p.pergunta] || '';
+            let ctrl;
+            if (p.tipo === 'opcoes') ctrl = selecao(nome, [{ valor: '', texto: 'Escolha' }].concat((p.opcoes || []).map((o) => ({ valor: o, texto: o }))), atual);
+            else if (p.tipo === 'data') ctrl = h('input', { type: 'date', name: nome, value: atual });
+            else ctrl = h('input', { type: 'text', name: nome, value: atual, maxlength: 300 });
+            return campo(p.pergunta, ctrl);
+          }),
+          acoes(() => { passo = 0; desenhar(); }));
+        form.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          perguntas.forEach((p, i) => { estado.respostas[p.pergunta] = form.elements['p' + i].value; });
+          passo = 2; desenhar();
+        });
+        trocar(r, form);
+        return;
+      }
+      if (passo === 2) {
+        const form = h('form', null, barra(), h('h3', null, 'Conte a situação'),
+          campo('O que aconteceu e o que você precisa?', h('textarea', { name: 'relato', maxlength: 4000, required: true, value: estado.relato }), 'Evite enviar dados de saúde ou de outras pessoas que não sejam necessários.'),
+          h('div', { class: 'grade-2' },
+            campo('Nome da outra parte, se houver', h('input', { name: 'parteContraria', maxlength: 160, value: estado.parteContraria }), 'Usado só para o escritório verificar conflito de interesses.'),
+            campo('CPF ou CNPJ da outra parte (opcional)', h('input', { name: 'documentoParteContraria', inputmode: 'numeric', maxlength: 18, value: estado.documentoParteContraria }))),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'urgente', checked: estado.urgente }), h('span', null, 'Há prazo correndo ou algo urgente nos próximos dias')),
+          acoes(() => { passo = area() && area().perguntas.length ? 1 : 0; desenhar(); }));
+        form.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          Object.assign(estado, { relato: form.elements.relato.value.trim(), parteContraria: form.elements.parteContraria.value.trim(), documentoParteContraria: form.elements.documentoParteContraria.value.trim(), urgente: form.elements.urgente.checked });
+          if (estado.relato.length < 10) { toast('Conte um pouco mais sobre a situação.', 'erro'); return; }
+          passo = 3; desenhar();
+        });
+        trocar(r, form);
+        return;
+      }
+      if (passo === 3) {
+        const a = area();
+        const arquivos = h('input', { type: 'file', name: 'anexos', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx' });
+        const form = h('form', null, barra(), h('h3', null, 'Como falamos com você?'),
+          h('div', { class: 'grade-2' },
+            campo('Seu nome', h('input', { name: 'nome', required: true, maxlength: 120, autocomplete: 'name' })),
+            campo('E-mail', h('input', { name: 'email', type: 'email', maxlength: 160, autocomplete: 'email' })),
+            campo('Telefone ou WhatsApp', h('input', { name: 'telefone', type: 'tel', maxlength: 20, autocomplete: 'tel', placeholder: '(85) 90000-0000' })),
+            campo('Como conheceu o escritório?', selecao('origemDeclarada', [{ valor: '', texto: 'Prefiro não dizer' }].concat((dados.origens || []).map((o) => ({ valor: o, texto: o })))))),
+          a && a.documentos.length ? h('p', { class: 'aviso' }, 'Se tiver em mãos, pode anexar: ' + a.documentos.join('; ') + '.') : null,
+          campo('Anexos (até 3 arquivos, opcional)', arquivos),
+          h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', class: 'sr', 'aria-hidden': 'true' }),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'consentimento', required: true }),
+            h('span', null, 'Concordo que o escritório use estes dados só para analisar e responder este pedido, conforme a ', h('a', { href: 'privacidade.html', target: '_blank' }, 'política de privacidade'), '.')),
+          h('p', { class: 'meta', style: { color: 'var(--suave)', fontSize: '.82rem' } }, 'Este envio não cria contrato e não substitui a consulta com o advogado.'),
+          acoes(() => { passo = 2; desenhar(); }, null, 'Enviar'));
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const f = form.elements;
+          if (!f.email.value.trim() && !f.telefone.value.trim()) { toast('Informe e-mail ou telefone.', 'erro'); return; }
+          const lista = Array.from(arquivos.files || []).slice(0, 3);
+          await ocupado(form.querySelector('button[type=submit]'), async () => {
+            try {
+              const anexos = [];
+              for (const arq of lista) anexos.push({ nome: arq.name, dataUrl: await arquivoParaDataUrl(arq, 5) });
+              const resp = await Api.post('atendimento', { data: {
+                nome: f.nome.value.trim(), email: f.email.value.trim(), telefone: f.telefone.value.trim(), areaId: estado.areaId,
+                respostas: Object.keys(estado.respostas).filter((k) => estado.respostas[k]).map((k) => ({ pergunta: k, resposta: estado.respostas[k] })),
+                relato: estado.relato, parteContraria: estado.parteContraria, documentoParteContraria: estado.documentoParteContraria, urgente: estado.urgente,
+                origem: origemDaVisita(), origemDeclarada: f.origemDeclarada.value, consentimento: f.consentimento.checked, anexos: anexos, website: f.website.value
+              } });
+              passo = 4;
+              trocar(raiz(), h('div', null, h('span', { class: 'sobretitulo' }, 'Pedido recebido'), h('div', { class: 'protocolo' }, resp.protocolo),
+                h('p', null, resp.mensagem), h('p', { class: 'meta', style: { color: 'var(--suave)' } }, 'Guarde o número do protocolo.'),
+                h('button', { type: 'button', class: 'btn btn-claro', onclick: () => iniciar() }, 'Fazer outro pedido')));
+            } catch (e) { erro(e); }
+          });
+        });
+        trocar(r, form);
+      }
+    }
+    return { iniciar };
+  })();
+
+  carregar();
+})();

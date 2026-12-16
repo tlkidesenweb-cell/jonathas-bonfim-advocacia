@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- Plataforma para escritórios de advocacia. Os direitos são da Antero Consultoria e Registro de Marcas. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jonathas Bonfim | Advocacia e Assessoria Jurídica</title>
+  <meta name="description" content="Advocacia e assessoria jurídica em Fortaleza. Primeiro atendimento on-line e área do cliente para acompanhar o caso.">
+  <meta name="theme-color" content="#0D0C2E">
+  <meta name="author" content="Os direitos são da Antero Consultoria e Registro de Marcas">
+  <link rel="icon" href="assets/icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest-cliente.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="conteiner">
+      <a class="marca-site" href="#inicio" id="marca">
+        <img src="assets/img/brasao-navy.png" alt="" width="46" height="46">
+        <span class="nome"><span data-campo="nomeCurto">Jonathas Bonfim</span><small data-campo="subtitulo">Advocacia e Assessoria Jurídica</small></span>
+      </a>
+      <button class="menu-botao" id="menu-botao" aria-label="Abrir menu" aria-expanded="false"></button>
+      <nav class="menu" id="menu">
+        <a href="#sobre">Sobre</a>
+        <a href="#areas">Áreas</a>
+        <a href="#conteudos">Conteúdos</a>
+        <a href="#atendimento">Primeiro atendimento</a>
+        <a href="#contato">Contato</a>
+        <a class="btn btn-escuro btn-pequeno" href="cliente.html">Área do cliente</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="hero">
+      <div class="conteiner">
+        <span class="sobretitulo" style="color:#7fd4dc" data-campo="cidade">Fortaleza/CE</span>
+        <h1><span id="hero-titulo">Advocacia e assessoria jurídica para</span> <mark id="hero-destaque">empresas e patrimônio</mark></h1>
+        <p id="hero-texto"></p>
+        <div class="acoes">
+          <a class="btn btn-primario" href="#atendimento">Iniciar primeiro atendimento</a>
+          <a class="btn btn-contorno-claro" href="cliente.html">Sou cliente</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao" id="sobre">
+      <div class="conteiner grade-2" style="align-items:center;gap:2.5rem">
+        <div>
+          <span class="sobretitulo">O escritório</span>
+          <h2 id="sobre-titulo">Sobre o escritório</h2>
+          <div id="sobre-texto"></div>
+        </div>
+        <div class="card" style="background:var(--primaria);border:0;color:#fff">
+          <img src="assets/img/logo-branca.png" alt="Logotipo do escritório" style="max-width:320px;margin:0 auto 1rem">
+          <h3 style="color:#fff" id="portal-titulo">Área do cliente</h3>
+          <p id="portal-texto" style="color:rgba(255,255,255,.85)"></p>
+          <a class="btn btn-primario" href="cliente.html">Entrar na área do cliente</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao clara" id="areas">
+      <div class="conteiner">
+        <div class="cabecalho-secao"><span class="sobretitulo">Atuação</span><h2>Áreas de atuação</h2><p>Toque em uma área para ver como o escritório atua e quais documentos costumam ser úteis.</p></div>
+        <div class="grade-cards" id="lista-areas"></div>
+      </div>
+    </section>
+
+    <section class="secao" id="equipe-secao" hidden>
+      <div class="conteiner">
+        <div class="cabecalho-secao"><span class="sobretitulo">Quem atende</span><h2>Equipe</h2></div>
+        <div class="grade-cards equipe" id="lista-equipe"></div>
+      </div>
+    </section>
+
+    <section class="secao clara" id="conteudos">
+      <div class="conteiner">
+        <div class="cabecalho-secao"><span class="sobretitulo">Informação</span><h2>Conteúdos</h2><p id="aviso-informativo"></p></div>
+        <div class="grade-cards" id="lista-artigos"></div>
+        <div class="faq" id="lista-faq" style="margin-top:2.5rem;max-width:820px"></div>
+      </div>
+    </section>
+
+    <section class="secao escura" id="atendimento">
+      <div class="conteiner">
+        <div class="cabecalho-secao"><span class="sobretitulo" style="color:#7fd4dc">Comece por aqui</span><h2 id="atendimento-titulo">Primeiro atendimento</h2><p id="atendimento-texto"></p></div>
+        <div class="wizard" id="wizard"></div>
+      </div>
+    </section>
+
+    <section class="secao" id="instagram-secao" hidden>
+      <div class="conteiner">
+        <div class="cabecalho-secao"><span class="sobretitulo">Instagram</span><h2>Publicações recentes</h2></div>
+        <div class="insta" id="lista-instagram"></div>
+      </div>
+    </section>
+
+    <section class="secao escura" id="contato" style="background:var(--secundaria)">
+      <div class="conteiner">
+        <div class="cabecalho-secao"><span class="sobretitulo" style="color:#7fd4dc">Fale com o escritório</span><h2>Contato</h2></div>
+        <div class="contato-grade" id="lista-contato"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="conteiner">
+      <div class="linhas" id="rodape-linhas"></div>
+      <p style="margin-top:1rem"><a href="privacidade.html">Política de privacidade</a> · <a href="cliente.html">Área do cliente</a> · <a href="painel.html">Acesso do escritório</a></p>
+      <p class="direitos">Site e aplicativo desenvolvidos pela Antero Consultoria e Registro de Marcas. Todos os direitos são da Antero Consultoria e Registro de Marcas.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/core/api.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/tema.js"></script>
+  <script src="js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- Plataforma para escritórios de advocacia. Os direitos são da Antero Consultoria e Registro de Marcas. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Política de privacidade</title>
+  <meta name="theme-color" content="#0D0C2E">
+  <meta name="author" content="Os direitos são da Antero Consultoria e Registro de Marcas">
+  <link rel="icon" href="assets/icons/favicon-64.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="conteiner">
+      <a class="marca-site" href="index.html">
+        <img src="assets/img/brasao-navy.png" alt="" width="46" height="46">
+        <span class="nome"><span data-campo="nomeCurto">Escritório</span><small data-campo="subtitulo">Advocacia</small></span>
+      </a>
+    </div>
+  </header>
+
+  <main class="secao">
+    <div class="conteiner texto-longo">
+      <h1>Política de privacidade</h1>
+      <p>Esta página explica como <strong data-campo="nome">o escritório</strong> trata os dados pessoais recebidos pelo site, pela área do cliente e pelo aplicativo, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018) e o sigilo profissional previsto no Estatuto da Advocacia.</p>
+
+      <h2>Quais dados recebemos</h2>
+      <ul>
+        <li>No primeiro atendimento: nome, telefone, e-mail, o relato do caso, documentos que você decidir enviar e como conheceu o escritório.</li>
+        <li>Na área do cliente: seus dados de cadastro, mensagens, documentos, demandas e avaliações do atendimento.</li>
+        <li>Dados de navegação mínimos, como a página de onde você veio, guardados só na sessão do seu navegador para saber de onde chegam os contatos.</li>
+      </ul>
+
+      <h2>Para que usamos</h2>
+      <ul>
+        <li>Analisar e responder o seu pedido de atendimento.</li>
+        <li>Verificar se há conflito de interesses antes de aceitar um caso.</li>
+        <li>Prestar o serviço contratado e manter você informado sobre o andamento.</li>
+        <li>Cumprir obrigações legais e regulatórias.</li>
+      </ul>
+      <p>Não usamos seus dados para publicidade, não vendemos dados e não enviamos mensagens em massa.</p>
+
+      <h2>Com quem compartilhamos</h2>
+      <p>Só com os serviços necessários para o site funcionar e para o atendimento: o Google (onde ficam a planilha e os arquivos do escritório), o provedor de e-mail e, quando você for cliente e o escritório usar, o serviço de cobrança que gera boletos e Pix. Os dados do processo seguem o sigilo profissional.</p>
+
+      <h2>Por quanto tempo guardamos</h2>
+      <p>Pelo tempo necessário para o atendimento e pelos prazos exigidos em lei. Pedidos de atendimento que não viram contrato podem ser apagados a seu pedido.</p>
+
+      <h2>Seus direitos</h2>
+      <p>Você pode pedir acesso, correção, cópia ou exclusão dos seus dados, e retirar o consentimento, escrevendo para <a data-campo-email href="#">o e-mail do escritório</a>. Clientes também podem baixar uma cópia dos seus dados pela área do cliente.</p>
+
+      <h2>Segurança</h2>
+      <p>O acesso à área do cliente é protegido por senha. Documentos ficam em pasta privada e só são entregues a quem tem acesso ao caso. Senhas são guardadas de forma cifrada.</p>
+
+      <p class="meta" id="atualizada">Responsável: <span data-campo="nome">o escritório</span> · <span data-campo="registroOab"></span> · <span data-campo="endereco"></span></p>
+      <p><a class="btn btn-claro btn-pequeno" href="index.html">Voltar ao site</a></p>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div class="conteiner">
+      <p class="direitos">Site e aplicativo desenvolvidos pela Antero Consultoria e Registro de Marcas. Todos os direitos são da Antero Consultoria e Registro de Marcas.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/core/api.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/tema.js"></script>
+  <script>
+    (async () => {
+      try {
+        const d = await Api.get('public');
+        Tema.aplicar(d.aparencia);
+        const e = d.escritorio || {};
+        document.querySelectorAll('[data-campo]').forEach((el) => { if (e[el.dataset.campo]) el.textContent = e[el.dataset.campo]; });
+        document.title = 'Política de privacidade | ' + (e.nomeCurto || e.nome || 'Escritório');
+        const a = document.querySelector('[data-campo-email]');
+        if (e.email) { a.href = 'mailto:' + e.email; a.textContent = e.email; }
+      } catch (err) { /* a página continua legível sem os dados */ }
+    })();
+  </script>
+</body>
+</html>

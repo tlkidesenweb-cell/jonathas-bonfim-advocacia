@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Painel do escritório. Os direitos são da Antero Consultoria e Registro de Marcas. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel do escritório</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0D0C2E">
+  <meta name="author" content="Os direitos são da Antero Consultoria e Registro de Marcas">
+  <link rel="icon" href="assets/icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest-escritorio.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="app-corpo">
+  <header class="app-topo">
+    <div class="conteiner">
+      <a class="marca-site" href="index.html" target="_blank" rel="noopener" title="Abrir o site">
+        <img src="assets/img/brasao-branca.png" alt="" width="38" height="38">
+        <span class="nome"><span id="nome-escritorio">Painel</span><small>Painel do escritório</small></span>
+      </a>
+      <div id="topo-acoes"></div>
+    </div>
+  </header>
+  <main id="app" class="conteiner"><p class="vazio">Carregando…</p></main>
+  <footer class="rodape-app">Plataforma para escritórios de advocacia. Os direitos são da Antero Consultoria e Registro de Marcas.</footer>
+  <script src="js/config.js"></script>
+  <script src="js/core/api.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/tema.js"></script>
+  <script src="js/core/revisor.js"></script>
+  <script src="js/core/tradutor.js"></script>
+  <script src="js/painel/base.js"></script>
+  <script src="js/painel/hoje.js"></script>
+  <script src="js/painel/crm.js"></script>
+  <script src="js/painel/clientes.js"></script>
+  <script src="js/painel/mensalistas.js"></script>
+  <script src="js/painel/site.js"></script>
+  <script src="js/painel/config.js"></script>
+  <script>Painel.iniciar();</script>
+</body>
+</html>
