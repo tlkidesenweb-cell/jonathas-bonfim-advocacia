@@ -168,8 +168,8 @@
     const anterior = raiz.querySelector('.anterior'), proxima = raiz.querySelector('.proxima');
     anterior.appendChild(icone('seta', 'ico-voltar')); proxima.appendChild(icone('seta'));
     const cartoes = () => Array.from(trilho.children);
-    const menosMovimento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const ESPERA_DEPOIS_DE_MEXER = 6000;
+    const DURACAO_DESLIZE = 900; // milissegundos de cada passagem de cartão
 
     // Posição de cada cartão dentro do trilho; o destino é sempre o início exato de um cartão (ponto de encaixe).
     const inicio = (c) => c.offsetLeft - trilho.firstElementChild.offsetLeft;
@@ -184,7 +184,25 @@
       const lista = cartoes();
       if (!lista.length) return;
       const destino = n < 0 ? lista.length - 1 : n >= lista.length ? 0 : n;
-      trilho.scrollTo({ left: inicio(lista[destino]), behavior: menosMovimento ? 'auto' : 'smooth' });
+      deslizar(inicio(lista[destino]));
+    };
+    // Deslize próprio (e não o "smooth" do navegador), para a passagem ter sempre a mesma duração e suavidade,
+    // inclusive em aparelhos com as animações do sistema desligadas. O encaixe é desligado durante o movimento.
+    let animacao = null;
+    const deslizar = (alvo) => {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(animacao);
+      const de = trilho.scrollLeft, distancia = alvo - de, t0 = performance.now();
+      if (Math.abs(distancia) < 1) return;
+      if (typeof requestAnimationFrame !== 'function') { trilho.scrollLeft = alvo; return; }
+      trilho.style.scrollSnapType = 'none'; trilho.style.scrollBehavior = 'auto';
+      const suave = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const quadro = (agora) => {
+        const t = Math.min(1, (agora - t0) / DURACAO_DESLIZE);
+        trilho.scrollLeft = de + distancia * suave(t);
+        if (t < 1) animacao = requestAnimationFrame(quadro);
+        else { trilho.style.scrollSnapType = ''; trilho.style.scrollBehavior = ''; }
+      };
+      animacao = requestAnimationFrame(quadro);
     };
     const mover = (sentido) => {
       if (sentido > 0 && noFim()) ir(0);
@@ -214,7 +232,9 @@
     // Só o mouse de verdade pausa por estar em cima. No celular o toque gera "mouse" falso, que ficaria pausado para sempre.
     raiz.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mouseEmCima = true; });
     raiz.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { mouseEmCima = false; agendar(); } });
-    raiz.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') mexeu(); });
+    // Se a pessoa toca no meio de uma passagem, o deslize para na hora e o encaixe volta, para o dedo mandar.
+    const pararDeslize = () => { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(animacao); trilho.style.scrollSnapType = ''; trilho.style.scrollBehavior = ''; };
+    raiz.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { pararDeslize(); mexeu(); } });
     trilho.addEventListener('touchmove', mexeu, { passive: true });
     trilho.addEventListener('wheel', mexeu, { passive: true });
     // Foco só pausa quando veio do teclado (Tab). Depois de clicar numa seta ou num cartão, o foco fica ali e não deve travar o carrossel.
